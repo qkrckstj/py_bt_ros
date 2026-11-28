@@ -1,0 +1,3 @@
+Pillow>=9
+matplotlib>=3.9
+ultralytics==8.4.220
