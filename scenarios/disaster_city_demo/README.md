@@ -146,3 +146,5 @@ CITY_YOLO_PYTHON=/path/to/venv/bin/python bash scripts/run_disaster_yolo.sh
 ```
 
 기본 월드는 `junyong_30m`이며, 포함된 `models/disaster_yolo.pt`가 작은 잔해, 큰 잔해, 쓰러진 가로수를 감지합니다. 두 프레임의 감지를 확인한 뒤 앞에 있는 사전 등록 재난 지점과 연결합니다. 동일한 임무는 한 번만 등록하고, 기존 찬서 배정기가 해당 임무를 처리합니다. 감지 이벤트는 `/disaster/yolo_confirmed`, 임무 등록·배정 이벤트는 `disaster_city/runtime/events.jsonl`에서 확인할 수 있습니다. 나머지 임무는 기존 탐색 지점 발견 방식으로 등록됩니다. 실행 대상은 Webots의 가상 로봇입니다.
+
+YOLO 연동 실행 시 `models/disaster_facilities.pt`도 함께 로드합니다. 이 모델에서는 화재, 배전함, 소화전을 사용하고, 싱크홀은 추가 학습 모델 `models/disaster_sinkhole.pt`에 검증 기준 0.24를 적용하여 `/disaster/yolo_confirmed`에서 총 7종을 출력합니다. 세 가지 잔해·가로수 임무는 기존 YOLO 등록 경로를 사용하고, 나머지 네 임무의 등록은 기존 탐색 지점 로직을 사용합니다.

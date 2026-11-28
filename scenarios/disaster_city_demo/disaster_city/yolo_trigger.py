@@ -12,12 +12,13 @@ def overlap(a, b):
 
 
 class Confirmation:
-    def __init__(self):
+    def __init__(self, thresholds=None):
+        self.thresholds = THRESHOLDS if thresholds is None else thresholds
         self.previous = []
         self.time = -1.
 
     def update(self, stamp, boxes):
-        current = [(kind, box) for kind, box, score in boxes if score >= THRESHOLDS[kind]]
+        current = [(kind, box) for kind, box, score in boxes if score >= self.thresholds[kind]]
         confirmed = [(kind, box) for kind, box in current if 0 < stamp-self.time <= 1.2
                      and any(kind == old and overlap(box, previous) >= .25
                              for old, previous in self.previous)]

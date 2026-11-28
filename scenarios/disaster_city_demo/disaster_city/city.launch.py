@@ -84,8 +84,13 @@ def generate_launch_description():
         weights=Path(os.environ.get('CITY_YOLO_WEIGHTS',repo/'models/disaster_yolo.pt'))
         if not weights.is_file():
             raise FileNotFoundError(weights)
+        facilities = Path(os.environ.get('CITY_YOLO_FACILITIES_WEIGHTS', repo/'models/disaster_facilities.pt'))
+        sinkhole = Path(os.environ.get("CITY_YOLO_SINKHOLE_WEIGHTS", repo/"models/disaster_sinkhole.pt"))
+        for model in (facilities, sinkhole):
+            if not model.is_file():
+                raise FileNotFoundError(model)
         vision=ExecuteProcess(cmd=[os.environ.get('CITY_YOLO_PYTHON','python3'),
-            '-m','disaster_city.yolo_node',str(weights),str(len(cfg['starts']))],output='screen')
+            '-m','disaster_city.yolo_node',str(weights),str(len(cfg['starts'])),str(facilities),str(sinkhole)],output='screen')
         actions.append(vision)
         actions.append(RegisterEventHandler(OnProcessExit(target_action=vision,
             on_exit=[EmitEvent(event=Shutdown(reason='Disaster detector ended'))])))
