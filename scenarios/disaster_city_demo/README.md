@@ -1,3 +1,21 @@
+# 2026-11-30 업데이트: 도시 재난 할당·탐색·실제 LIMO 연동
+
+이 폴더에서 명령을 실행한다. 로봇 10대의 작업 공개 PPO 시나리오, 구역 탐색/YOLO 시나리오, 실제 LIMO 1대와 가상 로봇 9대의 mixed reality 시나리오를 포함한다.
+
+- `bash scripts/run_disaster_ppo.sh models/ppo_allocation.zip`: 작업 위치를 아는 PPO 시연.
+- `bash scripts/run_disaster_regions.sh`: 구역 탐색 + 거리 기반 할당.
+- `bash scripts/run_disaster_regions_yolo.sh`: 7종 YOLO 탐지, 카메라 2열×5행, BT/RViz.
+- 실제 LIMO 연결 방법과 좌표/라이다 구조: [MIXED_REALITY.md](MIXED_REALITY.md).
+- 구현 세부사항: [disaster_city/README.md](disaster_city/README.md), [공유 환경 안내](disaster_city/SHARING.md).
+
+저장된 `models/ppo_allocation.zip`은 작업 위치 공개 환경에서 262,144스텝 학습한 정책이다. 탐색/YOLO 환경용 정책으로 혼용하지 않는다. 경량 환경 50시드 비교는 `results/heldout_50.json`, 학습 기록은 `results/training_known_tasks.json`에 있다.
+
+현재 한계: 작업에 배정된 로봇의 일반적인 임무 전환은 미완성이다. 코드에 조건부 대기 팀 해제 후보가 있지만 실제 시연의 장기 대기 문제가 해결됐다고 검증한 상태는 아니다. 배터리는 단순 시뮬레이션 모델이며 실제 잔량 연동/소모 모델 검증은 향후 과제다. `demo_sequence.py`와 일부 MR 프로필에는 녹화용 특수 배정이 있으므로 일반 정책 비교와 구분한다.
+
+추가 의존성: `python3-pygame`, `python3-scipy`; YOLO 사용 시 해당 Python 환경에 `ultralytics`와 `opencv-python`을 설치한다. BT는 이 저장소의 `modules/bt_visualiser.py`를 사용하며 `CITY_BT_REPO`로 위치를 지정할 수 있다.
+
+---
+
 # 도시 재난 다중 로봇 할당 실험 환경
 
 10대 LIMO가 알려진 도시 지도에서 7개 작업을 나누어 수행한다. 작업마다 최소 인원·작업량이 다르고, 미진압 화재는 시간이 지날수록 작업량이 증가한다. **할당 알고리즘을 교체해 같은 조건에서 완료 시간과 성공률을 비교**하기 위한 환경이다.

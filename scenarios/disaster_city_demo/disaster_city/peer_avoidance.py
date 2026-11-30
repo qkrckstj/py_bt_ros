@@ -1,0 +1,34 @@
+"""Small collision-cone-inspired velocity filter, not the paper's formal CBF controller."""
+import math
+
+
+def cone_risk(a, b, velocity, horizon=2.5, separation=.64):
+    px,py=b['xy'][0]-a['xy'][0],b['xy'][1]-a['xy'][1]
+    bx,by=b.get('velocity',[0.,0.])
+    vx,vy=bx-velocity[0],by-velocity[1]
+    vv=vx*vx+vy*vy
+    t=max(0.,min(horizon,-(px*vx+py*vy)/vv)) if vv>1e-9 else 0.
+    return math.hypot(px+t*vx,py+t*vy)<separation
+
+
+def filter_command(index, robots, v, w, free=lambda x,y: True):
+    a=robots[index];x,y=a['xy'];yaw=a['yaw']
+    peers=[r for j,r in enumerate(robots) if j!=index and math.dist(a['xy'],r['xy'])<2.5]
+    if not peers or abs(v)<1e-5:return v,w,'clear'
+    def safe(cv,cw):
+        px,py,heading=x,y,yaw
+        for k in range(1,26):
+            mid=heading+cw*.05
+            px+=cv*math.cos(mid)*.1;py+=cv*math.sin(mid)*.1;heading+=cw*.1
+            if not free(px,py):return False
+            for b in peers:
+                bx,by=b.get('velocity',[0.,0.]);t=k*.1
+                if math.hypot(px-b['xy'][0]-bx*t,py-b['xy'][1]-by*t)<.64:return False
+        return True
+    velocity=[v*math.cos(yaw),v*math.sin(yaw)]
+    if not any(cone_risk(a,b,velocity) for b in peers) and safe(v,w):return v,w,'clear'
+    if safe(v,w):return v,w,'clear'
+    # Consistent right-side preference breaks the symmetric head-on choice.
+    for cv,cw in [(v*.5,-.6),(v*.5,.6),(v*.25,-.8),(v*.25,.8),(v*.25,w)]:
+        if safe(cv,cw):return cv,cw,'avoid'
+    return 0.,0.,'brake'

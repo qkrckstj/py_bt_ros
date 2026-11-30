@@ -4,10 +4,12 @@ import math
 
 
 class Mission:
-    def __init__(self, cfg, grid):
+    def __init__(self, cfg, grid, perception_grid=None):
         self.cfg,self.grid=cfg,grid
+        self.perception_grid=perception_grid or grid
         self.time=0.;self.phase='PREPARING';self.jobs={};self.surveyed=set()
         self.events=[];self.queue=[];self.charge_owner=None
+        self.survey_excluded=set();self.exclusion_at=-1e9
         if cfg.get('tasks_known',False):
             self.jobs={str(i):{**copy.deepcopy(t),'progress_s':0.,'state':'pending',
                 'assigned':0,'arrived':0,'working':0,'base_seconds':t['seconds'],
@@ -25,6 +27,13 @@ class Mission:
 
     def assign(self,i,role,target=None,task=None,slot=None):
         r=self.robots[i]
+        bounds=self.cfg.get('robot_goal_bounds',{}).get(str(i))
+        if target is not None and bounds is not None:
+            if not (bounds[0]+.34<=target[0]<=bounds[2]-.34 and bounds[1]+.34<=target[1]<=bounds[3]-.34):
+                self.event('outside_region_rejected',robot=i,target=target);return
+        if target is not None and str(i) in self.cfg.get('robot_navigation_maps',{}):
+            if not math.isfinite(self.grid.for_robot(i,self.cfg).distance(r['xy'],target)):
+                self.event('physical_route_rejected',robot=i,target=target);return
         if r['role']==role and r['target']==target and r['task']==task:return
         old=r['role'];r.update(role=role,target=target,task=task,slot=slot,
                               version=r['version']+1,nav_status='pending' if target else 'idle')
@@ -51,12 +60,34 @@ class Mission:
         r=self.robots[i]
         if r['version']!=version:return
         self.event('navigation_failed',robot=i,role=r['role'])
-        if r['target'] is not None:
-            r.setdefault('blocked_targets',[]).append(dict(xy=list(r['target']),until=self.time+120.))
         if i in self.queue:self.queue.remove(i)
         if self.charge_owner==i:self.charge_owner=None
-        r['cooldown']=self.time+10.
+        # Navigation failures may be transport interruptions. Let the next
+        # allocation cycle reconsider the goal without a spatial blacklist.
+        r.pop('blocked_targets',None)
+        r['cooldown']=self.time
         self.assign(i,'idle')
+
+    def discover(self, index, source, robot=None):
+        key=str(index)
+        if key in self.jobs:return False
+        task=self.cfg['tasks'][index]
+        growth=self.time*self.cfg.get('fire_growth_per_s',0.) if task['kind']=='fire' else 0.
+        self.jobs[key]={**copy.deepcopy(task),'progress_s':0.,'state':'pending',
+                       'assigned':0,'arrived':0,'working':0,'base_seconds':task['seconds'],
+                       'seconds':task['seconds']+growth,'growth_s':growth}
+        self.event('discovered',task=key,kind_name=task['kind'],source=source,robot=robot)
+        return True
+
+    def in_work_area(self,r):
+        job=self.jobs.get(r.get('task'))
+        if not job or r['role']!='work':return False
+        radius=job.get('work_zone_radius')
+        if radius is None:
+            return r['target'] is not None and math.dist(r['xy'],r['target'])<.32
+        # Union of accessible service surfaces; never count across an obstacle.
+        return any(math.dist(r['xy'],p)<=radius and self.perception_grid.visible(r['xy'],p)
+                   for p in job['work_positions'])
 
     def advance(self,dt):
         if self.phase!='RUNNING':return
@@ -64,22 +95,49 @@ class Mission:
         # Only physical, current poses can discover sites. The planner never sees cfg.tasks.
         for i,xy in enumerate(self.cfg['survey']):
             if i not in self.surveyed and any(r['ready'] and math.dist(r['xy'],xy)<=self.cfg['discovery_radius']
-                      and self.grid.visible(r['xy'],xy) for r in self.robots):
+                      and self.perception_grid.visible(r['xy'],xy) for r in self.robots):
                 self.surveyed.add(i);self.event('surveyed',site=i)
                 for j,t in enumerate(self.cfg['tasks']):
-                    if math.dist(t.get('survey_xy',t['xy']),xy)<.01:
+                    if not self.cfg.get('yolo_discovery') and not self.cfg.get('regional_exploration') and str(j) not in self.jobs and math.dist(t.get('survey_xy',t['xy']),xy)<.01:
                         self.jobs[str(j)]={**copy.deepcopy(t),'progress_s':0.,'state':'pending',
                                           'assigned':0,'arrived':0,'working':0}
                         self.event('discovered',task=str(j),kind_name=t['kind'])
+        if self.cfg.get('regional_exploration') and not self.cfg.get('yolo_discovery'):
+            for j,t in enumerate(self.cfg['tasks']):
+                if str(j) in self.jobs: continue
+                # Detection anchors represent visible approach surfaces, not allocator goals.
+                anchors=t.get('detection_points',t.get('work_positions',[t['xy']]))
+                if any(r['ready'] and math.dist(r['xy'],p)<=self.cfg['task_detection_radius']
+                       and self.perception_grid.visible(r['xy'],p) for r in self.robots for p in anchors):
+                    growth=(self.time-dt)*self.cfg.get('fire_growth_per_s',0.) if t['kind']=='fire' else 0.
+                    self.jobs[str(j)]={**copy.deepcopy(t),'progress_s':0.,'state':'pending',
+                        'assigned':0,'arrived':0,'working':0,'base_seconds':t['seconds'],
+                        'seconds':t['seconds']+growth,'growth_s':growth}
+                    self.event('discovered',task=str(j),kind_name=t['kind'])
+        if self.cfg.get('prior_excludes_incidents'):
+            for i,p in enumerate(self.cfg['survey']):
+                cell=self.grid.cell(p)
+                if i not in self.surveyed and self.grid.free.getpixel(cell)<=200:
+                    self.surveyed.add(i);self.event('survey_obstructed',site=i)
+        if self.cfg.get('prior_excludes_incidents') and self.time-self.exclusion_at>=5.:
+            self.exclusion_at=self.time
+            for i,p in enumerate(self.cfg['survey']):
+                if i in self.surveyed:continue
+                # A closed observed obstacle boundary can enclose an unseen interior.
+                # Report such points as excluded, never as physically visited.
+                reachable=math.isfinite(self.grid.distance(self.cfg['charge_xy'],p)) or any(
+                    r['ready'] and math.isfinite(self.grid.distance(r['xy'],p)) for r in self.robots)
+                if not reachable:self.survey_excluded.add(i)
+                else:self.survey_excluded.discard(i)
         for r in self.robots:
-            if r['role']=='survey' and any(i in self.surveyed and math.dist(r['target'],p)<.01
+            if r['role']=='survey' and any(i in self.surveyed|self.survey_excluded and math.dist(r['target'],p)<.01
                                          for i,p in enumerate(self.cfg['survey'])):
                 self.assign(r['id'],'idle')
         if self.charge_owner is None and self.queue:
             self.charge_owner=self.queue[0]
             self.assign(self.charge_owner,'charge',self.cfg['charge_xy'])
         for r in self.robots:
-            at=r['target'] is not None and math.dist(r['xy'],r['target'])<.32 and r['speed']<.045
+            at=(self.in_work_area(r) if r['role']=='work' else r['target'] is not None and math.dist(r['xy'],r['target'])<.32) and r['speed']<.045
             r['state']=('gathering' if r['role']=='work' else 'queued' if r['role']=='queue' else
                         'charging' if r['role']=='charge' and self.charge_owner==r['id'] else r['role']) if at else (
                         'moving' if r['target'] is not None else 'idle')
@@ -121,13 +179,15 @@ class Mission:
                 for r in self.robots:
                     if r['task']==jid:self.assign(r['id'],'idle')
         # Completion uses observed coverage, never the private number of hidden jobs.
-        if len(self.surveyed)==len(self.cfg['survey']) and all(j['state']=='done' for j in self.jobs.values()):
+        if (not self.cfg.get('yolo_discovery') or len(self.jobs)==len(self.cfg['tasks'])) and len(self.surveyed|self.survey_excluded)==len(self.cfg['survey']) and all(j['state']=='done' for j in self.jobs.values()):
             self.phase='COMPLETE';self.event('mission_complete')
         elif self.time>=self.cfg['horizon_s']:self.phase='TIME_LIMIT'
 
     def observe(self):
         return copy.deepcopy(dict(time_s=round(self.time,2),phase=self.phase,policy=getattr(self,'policy_name','baseline'),
             localization='simulator pose + wheel odometry (not SLAM)',robots=self.robots,tasks=self.jobs,
-            surveyed=sorted(self.surveyed),survey=self.cfg['survey'],
+            surveyed=sorted(self.surveyed),survey_excluded=sorted(self.survey_excluded),survey=self.cfg['survey'],
+            regions=[{**z,'visited':sum(i in self.surveyed for i in z['sites']),
+                      'excluded':sum(i in self.survey_excluded for i in z['sites']),'total':len(z['sites'])} for z in self.cfg.get('regions',[])],
             stations=[dict(xy=self.cfg['charge_xy'],slots=1,occupants=[] if self.charge_owner is None else [self.charge_owner],queue=self.queue)],
             events=self.events[-15:]))

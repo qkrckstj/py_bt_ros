@@ -1,0 +1,56 @@
+{
+  "bounds": [
+    -12.0,
+    -12.0,
+    12.0,
+    12.0
+  ],
+  "resolution": 0.05,
+  "real_bounds": [
+    -12.0,
+    -12.0,
+    -4.0,
+    -4.0
+  ],
+  "real_offset": [
+    -10.0,
+    -10.0,
+    1.5707963267948966
+  ],
+  "sim_starts": {
+    "robot2": [
+      -0.6,
+      -9.5,
+      1.5707963267948966
+    ],
+    "robot3": [
+      0.6,
+      -9.5,
+      1.5707963267948966
+    ],
+    "robot4": [
+      1.8,
+      -9.5,
+      1.5707963267948966
+    ]
+  },
+  "real_robot_ip": "172.20.10.4",
+  "real_map_udp_port": 17442,
+  "real_motion_enabled": false,
+  "autostart": false,
+  "real_motion_policy": "Explicit user approval required before every physical movement test or exploration start.",
+  "physical_footprint_radius": 0.3,
+  "physical_max_linear": 0.2,
+  "physical_max_angular": 0.7,
+  "real_command_port": 17444,
+  "real_reference_policy": "Capture map pose once while stationary; explicit reset required after SLAM restart.",
+  "base": [
+    0.0,
+    -10.5
+  ],
+  "radio_range": 11.0,
+  "coverage_threshold": 0.99,
+  "physical_region_size": 8.0,
+  "world": "complex_hybrid",
+  "virtual_mapping": "original_cooperative"
+}

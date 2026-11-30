@@ -1,0 +1,31 @@
+{
+  "removed_world_nodes": [
+    "SMALL_DEBRIS_FRAGMENT_17",
+    "SMALL_DEBRIS_FRAGMENT_16",
+    "SMALL_DEBRIS_FRAGMENT_14",
+    "SMALL_DEBRIS_FRAGMENT_13",
+    "SMALL_DEBRIS_FRAGMENT_11",
+    "SMALL_DEBRIS_FRAGMENT_10",
+    "SMALL_DEBRIS_FRAGMENT_8",
+    "SMALL_DEBRIS_FRAGMENT_7",
+    "SMALL_DEBRIS_FRAGMENT_5",
+    "SMALL_DEBRIS_FRAGMENT_4",
+    "SMALL_DEBRIS_FRAGMENT_2",
+    "SMALL_DEBRIS_FRAGMENT_1",
+    "SMALL_DEBRIS_6",
+    "SMALL_DEBRIS_5",
+    "SMALL_DEBRIS_4",
+    "SMALL_DEBRIS_3",
+    "FIRE_INCIDENT"
+  ],
+  "task_order": [
+    "fire",
+    "power_box",
+    "hydrant",
+    "small_debris",
+    "large_debris",
+    "fallen_tree",
+    "cordon"
+  ],
+  "model": "ppo_extended/ppo_allocation.zip"
+}

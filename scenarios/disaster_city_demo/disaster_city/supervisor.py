@@ -4,6 +4,7 @@ import json
 import os
 import math
 import sys
+import time
 from pathlib import Path
 from controller import Supervisor
 from task_visuals import render_panel, panel_values
@@ -22,8 +23,25 @@ def main():
     def receive(m):
         observation.clear();observation.update(json.loads(m.data))
     node.create_subscription(String,'/disaster/observation',receive,10)
+    def set_mode(m):
+        modes={'realtime':Supervisor.SIMULATION_MODE_REAL_TIME,'fast':Supervisor.SIMULATION_MODE_FAST}
+        if m.data in modes:
+            world.simulationSetMode(modes[m.data])
+            node.get_logger().info('Simulation mode: '+m.data)
+    node.create_subscription(String,'/disaster/simulation_mode',set_mode,10)
     for i in range(len(robots)):node.create_subscription(Odometry,f'/robot{i+1}/odom',lambda m,i=i:odom.update({i:m}),10)
+    physical={}
+    def physical_pose(m):
+        physical.clear();physical.update(json.loads(m.data));physical['received']=time.monotonic()
+    node.create_subscription(String,'/disaster/physical_pose',physical_pose,10)
     lasers=[r.getFromProtoDef('EXPLORATION_LIDAR') for r in robots]
+    # The real-room perimeter constrains only the physical robot. Virtual lidar
+    # must agree with the virtual routing map, which permits crossing it.
+    index=0
+    while boundary:=world.getFromDef(f'REAL_ROOM_BOUNDARY_{index}'):
+        for laser in lasers:
+            if laser:boundary.setVisibility(laser,False)
+        index+=1
     media=Path(os.environ['CITY_MEDIA_DIR']) if os.environ.get('CITY_MEDIA_DIR') else None
     if media:media.mkdir(parents=True,exist_ok=True)
     recording=False;recorded=False;stopped=False;last_shot=-15.;last_event_shot='';final_frames=0
@@ -33,9 +51,11 @@ def main():
         tick+=1
         if tick%5:continue
         now=world.getTime(); poses=[]
+        if os.environ.get('CITY_MR')=='1' and physical.get('valid') and time.monotonic()-physical.get('received',0)<.6:
+            p=physical['pose'];robots[0].getField('translation').setSFVec3f([p[0],p[1],.145]);robots[0].getField('rotation').setSFRotation([0.,0.,1.,p[2]])
         for i,r in enumerate(robots):
             p=r.getPosition();mat=r.getOrientation();yaw=math.atan2(mat[3],mat[0]);vel=r.getVelocity()
-            poses.append(dict(xy=p[:2],yaw=yaw,speed=math.hypot(vel[0],vel[1])))
+            poses.append(dict(xy=p[:2],yaw=yaw,speed=math.hypot(vel[0],vel[1]),velocity=vel[:2]))
             if i in odom:
                 o=odom[i];q=o.pose.pose.orientation;oy=2*math.atan2(q.z,q.w);a=yaw-oy
                 ox,oyp=o.pose.pose.position.x,o.pose.pose.position.y
@@ -47,16 +67,24 @@ def main():
                 tf.sendTransform(t)
         pub.publish(String(data=json.dumps(dict(time_s=now,robots=poses))))
         if tick%25:continue
-        if tick%1000==0:
+        if tick%1000==0 and os.environ.get('CITY_AUTO_SCREENSHOTS','0')=='1':
             world.exportImage(str(Path(__file__).resolve().parent/'runtime/webots.png'),90)
         world.setLabel(0,f'URBAN DISASTER | {len(robots)} LIMO | '+('KNOWN TASKS' if cfg.get('tasks_known') else 'HIDDEN TASKS'),.02,.02,.035,0xFFFFFF,0,'Arial')
         world.setLabel(1,f"{observation.get('phase','PREPARING')} | {observation.get('time_s',0):.0f}s | {observation.get('policy','Preparing policy')}",.02,.065,.029,0xFFFFFF,0,'Arial')
         complete=sum(t['state']=='done' for t in observation.get('tasks',{}).values())
         world.setLabel(2,f"Tasks complete {complete}/{len(cfg['tasks'])} | fire workload grows until suppression",.02,.105,.024,0xFFFFFF,0,'Arial')
+        if os.environ.get('CITY_MR')=='1':
+            bounds=cfg['robot_goal_bounds']['0'];size=f'{bounds[2]-bounds[0]:.2f} x {bounds[3]-bounds[1]:.2f} m'
+            world.setLabel(3,'MR ROBOT 1 | '+size+' | 1:1 | '+('CONNECTED' if physical.get('valid') else 'WAITING REAL POSE'),.02,.145,.023,0xA9D5B5,0,'Arial')
+        if cfg.get('regional_exploration'):
+            zones=observation.get('regions',[])
+            finished=sum(z['visited']==z['total'] for z in zones)
+            world.setLabel(2,f"Regions {finished}/9 | Inspected {len(observation.get('surveyed',[]))}/{len(cfg['survey'])} | Discovered {len(observation.get('tasks',{}))} | Complete {complete}",.02,.105,.024,0xFFFFFF,0,'Arial')
         if media:
             phase=observation.get('phase');elapsed=observation.get('time_s',0.)
-            if phase=='RUNNING' and not recorded:
-                world.movieStartRecording(str(media/'webots_full_4x.mp4'),1920,1080,0,85,4,True)
+            if phase=='RUNNING' and not recorded and os.environ.get('CITY_NATIVE_RECORDING','1')=='1':
+                movie_speed=max(1,int(os.environ.get('CITY_RECORDING_SPEED','4')))
+                world.movieStartRecording(str(media/f'webots_full_{movie_speed}x.mp4'),1920,1080,0,85,movie_speed,True)
                 recording=True;recorded=True
             event=next((e for e in reversed(observation.get('events',[])) if e['kind'] in ('started','completed','team_released')),None)
             signature=json.dumps(event,sort_keys=True) if event else ''
@@ -86,8 +114,9 @@ def main():
             texture=Path(__file__).resolve().parent/'runtime'/f'task_{key}_{revision}.png'
             render_panel(task,texture)
             if key not in visuals:
+                sphere='' if task.get('mr_area') else 'Shape { appearance PBRAppearance { baseColor 0.85 0.55 0.22 transparency 0.65 roughness 1 } geometry Sphere { radius 0.5 } castShadows FALSE }'
                 world.getRoot().getField('children').importMFNodeFromString(-1,f'''DEF TASK_{key} Transform {{ translation {x} {y} 0.55 children [
-                  Shape {{ appearance PBRAppearance {{ baseColor 0.85 0.55 0.22 transparency 0.65 roughness 1 }} geometry Sphere {{ radius 0.5 }} castShadows FALSE }}
+                  {sphere}
                   Transform {{ translation 0 1.1 1.0 children [ Shape {{
                     appearance Appearance {{ material Material {{ diffuseColor 1 1 1 emissiveColor 1 1 1 }}
                       texture DEF TASK_TEXTURE_{key} ImageTexture {{ url [ "{texture}" ] repeatS FALSE repeatT FALSE }} }}
@@ -96,6 +125,7 @@ def main():
                       texCoordIndex [ 0 1 2 3 -1 ]  }} castShadows FALSE
                   }} ] }} ] }}''')
                 marker=world.getFromDef('TASK_'+key)
+                if task.get('mr_area'):marker.getField('scale').setSFVec3f([.45,.45,.45])
                 for laser in lasers:
                     if laser:marker.setVisibility(laser,False)
                 field=world.getFromDef('TASK_TEXTURE_'+key).getField('url')

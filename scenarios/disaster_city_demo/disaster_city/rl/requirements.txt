@@ -5,5 +5,4 @@ torch>=2.3
 numpy>=1.24
 Pillow>=10
 PyYAML>=6
-
 scipy>=1.10

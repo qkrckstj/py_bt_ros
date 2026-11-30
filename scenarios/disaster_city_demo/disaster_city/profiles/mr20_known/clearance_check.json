@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "starts",
+    "points": 10,
+    "reachable": 10
+  },
+  {
+    "kind": "charger",
+    "points": 1,
+    "reachable": 1
+  },
+  {
+    "kind": "fire",
+    "points": 4,
+    "reachable": 4
+  },
+  {
+    "kind": "power_box",
+    "points": 3,
+    "reachable": 3
+  },
+  {
+    "kind": "hydrant",
+    "points": 4,
+    "reachable": 4
+  },
+  {
+    "kind": "small_debris",
+    "points": 3,
+    "reachable": 3
+  },
+  {
+    "kind": "large_debris",
+    "points": 6,
+    "reachable": 6
+  },
+  {
+    "kind": "fallen_tree",
+    "points": 5,
+    "reachable": 5
+  },
+  {
+    "kind": "cordon",
+    "points": 2,
+    "reachable": 2
+  },
+  {
+    "kind": "MR INSPECTION",
+    "points": 1,
+    "reachable": 1
+  },
+  {
+    "kind": "MR SMALL DEBRIS",
+    "points": 1,
+    "reachable": 1
+  },
+  {
+    "kind": "MR HYDRANT REPAIR",
+    "points": 2,
+    "reachable": 2
+  }
+]

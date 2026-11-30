@@ -1,0 +1,516 @@
+{
+  "seed": 1128,
+  "starts": [
+    [
+      -9.5,
+      -9.5
+    ],
+    [
+      -1.0,
+      -9.2
+    ],
+    [
+      0.0,
+      -9.2
+    ],
+    [
+      1.0,
+      -9.2
+    ],
+    [
+      -1.0,
+      -8.3
+    ],
+    [
+      0.0,
+      -8.3
+    ],
+    [
+      1.0,
+      -8.3
+    ],
+    [
+      -1.0,
+      -7.4
+    ],
+    [
+      0.0,
+      -7.4
+    ],
+    [
+      1.0,
+      -7.4
+    ]
+  ],
+  "charge_xy": [
+    -1.33333,
+    -8.8
+  ],
+  "slots": 1,
+  "survey": [],
+  "tasks": [
+    {
+      "kind": "fire",
+      "xy": [
+        -8.46667,
+        6.18
+      ],
+      "minimum": 2,
+      "maximum": 4,
+      "seconds": 30,
+      "work_positions": [
+        [
+          -7.23333,
+          6.18
+        ],
+        [
+          -6.4,
+          6.18
+        ],
+        [
+          -5.56667,
+          6.18
+        ],
+        [
+          -4.73333,
+          6.18
+        ]
+      ],
+      "work_zone_radius": 0.9,
+      "vision_radius_m": 0.9333333333333332,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "power_box",
+      "xy": [
+        3.9,
+        3.10667
+      ],
+      "minimum": 2,
+      "maximum": 3,
+      "seconds": 20,
+      "work_positions": [
+        [
+          3.9,
+          2.1
+        ],
+        [
+          2.9,
+          3.1
+        ],
+        [
+          4.9,
+          3.1
+        ]
+      ],
+      "work_zone_radius": 0.65,
+      "vision_radius_m": 0.5,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "hydrant",
+      "xy": [
+        -2.58667,
+        2.98667
+      ],
+      "minimum": 2,
+      "maximum": 4,
+      "seconds": 20,
+      "work_positions": [
+        [
+          -2.2,
+          1.98
+        ],
+        [
+          -1.30667,
+          3.02667
+        ],
+        [
+          -2.13333,
+          4.05333
+        ],
+        [
+          -3.56667,
+          2.9
+        ]
+      ],
+      "work_zone_radius": 0.65,
+      "vision_radius_m": 0.5,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "small_debris",
+      "xy": [
+        -6.08,
+        -2.04667
+      ],
+      "minimum": 1,
+      "maximum": 3,
+      "seconds": 10,
+      "work_positions": [
+        [
+          -5.76667,
+          -4.78667
+        ],
+        [
+          -5.4,
+          0.56667
+        ],
+        [
+          -6.8,
+          -2.43333
+        ]
+      ],
+      "work_zone_radius": 0.7,
+      "vision_targets": [
+        [
+          -6.43333,
+          -3.68
+        ],
+        [
+          -5.04,
+          -2.04667
+        ],
+        [
+          -6.43333,
+          -0.46667
+        ],
+        [
+          -6.08,
+          -2.04667
+        ]
+      ],
+      "vision_radius_m": 0.5,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "large_debris",
+      "xy": [
+        0.36667,
+        1.03333
+      ],
+      "minimum": 4,
+      "maximum": 6,
+      "seconds": 50,
+      "work_positions": [
+        [
+          -0.26667,
+          -0.43333
+        ],
+        [
+          0.93333,
+          -0.43333
+        ],
+        [
+          2.73333,
+          1.08
+        ],
+        [
+          1.0,
+          2.31333
+        ],
+        [
+          -0.26667,
+          2.21333
+        ],
+        [
+          -1.41333,
+          1.0
+        ]
+      ],
+      "work_zone_radius": 1.0,
+      "vision_radius_m": 1.0999999999999999,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "fallen_tree",
+      "xy": [
+        2.22,
+        -5.62
+      ],
+      "minimum": 3,
+      "maximum": 5,
+      "seconds": 30,
+      "work_positions": [
+        [
+          3.16667,
+          -4.66667
+        ],
+        [
+          2.22,
+          -4.56667
+        ],
+        [
+          1.26667,
+          -4.66667
+        ],
+        [
+          3.0,
+          -6.56667
+        ],
+        [
+          1.6,
+          -6.56667
+        ]
+      ],
+      "work_zone_radius": 1.1,
+      "vision_radius_m": 1.1333333333333333,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "cordon",
+      "xy": [
+        0.63333,
+        7.83333
+      ],
+      "minimum": 1,
+      "maximum": 2,
+      "seconds": 10,
+      "work_positions": [
+        [
+          0.63333,
+          6.18
+        ],
+        [
+          0.63333,
+          9.45333
+        ]
+      ],
+      "work_zone_radius": 0.8,
+      "vision_radius_m": 2.533333333333333,
+      "eligible_robots": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "kind": "MR INSPECTION",
+      "xy": [
+        -8.5,
+        -9.3
+      ],
+      "minimum": 1,
+      "maximum": 1,
+      "seconds": 12.0,
+      "work_positions": [
+        [
+          -8.5,
+          -9.3
+        ]
+      ],
+      "eligible_robots": [
+        0
+      ],
+      "mr_area": true
+    },
+    {
+      "kind": "MR SMALL DEBRIS",
+      "xy": [
+        -5.5,
+        -6.5
+      ],
+      "minimum": 1,
+      "maximum": 1,
+      "seconds": 25.0,
+      "work_positions": [
+        [
+          -5.5,
+          -6.5
+        ]
+      ],
+      "eligible_robots": [
+        0
+      ],
+      "mr_area": true
+    },
+    {
+      "kind": "MR HYDRANT REPAIR",
+      "xy": [
+        -6.5,
+        -9.3
+      ],
+      "minimum": 2,
+      "maximum": 2,
+      "seconds": 35.0,
+      "work_positions": [
+        [
+          -7.0,
+          -9.3
+        ],
+        [
+          -6.0,
+          -9.3
+        ]
+      ],
+      "eligible_robots": [
+        0,
+        1
+      ],
+      "mr_area": true
+    }
+  ],
+  "initial_battery": [
+    100,
+    62,
+    68,
+    74,
+    80,
+    86,
+    92,
+    98,
+    65,
+    85
+  ],
+  "speed_mps": 0.2,
+  "battery_rates": {
+    "idle": 0.015,
+    "move": 0.07,
+    "work": 0.14,
+    "charge": 0.8
+  },
+  "reserve": 8,
+  "discovery_radius": 0.8,
+  "horizon_s": 3600,
+  "queue_positions": [
+    [
+      -6.66667,
+      -7.86667
+    ],
+    [
+      -5.8,
+      -7.86667
+    ],
+    [
+      -4.93333,
+      -7.86667
+    ],
+    [
+      -4.06667,
+      -7.86667
+    ],
+    [
+      -3.2,
+      -7.86667
+    ],
+    [
+      -6.66667,
+      -9.0
+    ],
+    [
+      -5.8,
+      -9.0
+    ],
+    [
+      -4.93333,
+      -9.0
+    ],
+    [
+      -4.06667,
+      -9.0
+    ],
+    [
+      -3.2,
+      -9.0
+    ]
+  ],
+  "map_source": {
+    "repository": "qkrckstj/py_bt_ros",
+    "branch": "dev_junyong",
+    "commit": "fd8ecd1"
+  },
+  "tasks_known": true,
+  "fire_growth_per_s": 0.6,
+  "decision_period_s": 2.0,
+  "scenario_name": "mr20_known_bounded",
+  "fire_growth_range": [
+    0.3,
+    0.9
+  ],
+  "enable_team_release": true,
+  "team_wait_release_s": 5.0,
+  "team_arrival_grace_s": 15.0,
+  "team_retry_delay_s": 30.0,
+  "regional_exploration": false,
+  "regions": [],
+  "task_detection_radius": 3.0,
+  "minimum_explorers": 2,
+  "perception_radius": 3.0,
+  "prior_excludes_incidents": true,
+  "yolo_discovery": false,
+  "robot_goal_bounds": {
+    "0": [
+      -10.0,
+      -10.0,
+      -5.0,
+      -5.0
+    ]
+  },
+  "physical_robot_index": 0
+}

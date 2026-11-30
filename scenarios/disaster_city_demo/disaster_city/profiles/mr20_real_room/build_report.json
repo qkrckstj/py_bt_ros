@@ -1,0 +1,65 @@
+{
+  "bounds": [
+    -10.0,
+    -10.0,
+    -4.85,
+    -3.45
+  ],
+  "start": [
+    -7.425,
+    -8.075
+  ],
+  "tasks": [
+    {
+      "kind": "small_debris",
+      "positions": [
+        [
+          -7.075,
+          -7.125
+        ]
+      ],
+      "reachable": [
+        true
+      ],
+      "virtual_reachable": [
+        true
+      ]
+    },
+    {
+      "kind": "fire",
+      "positions": [
+        [
+          -7.276,
+          -5.074
+        ],
+        [
+          -7.46,
+          -6.0
+        ],
+        [
+          -6.675,
+          -6.525
+        ]
+      ],
+      "reachable": [
+        true,
+        true,
+        true
+      ],
+      "virtual_reachable": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "removed_city_nodes": 46,
+  "real_driving_enabled": false,
+  "checks": {
+    "automated_tests_passed": 17,
+    "physical_route_cell_m": 0.05,
+    "physical_clearance_m": 0.265,
+    "physical_nav2_radius_m": 0.24,
+    "unknown_frontiers_closed": true
+  }
+}

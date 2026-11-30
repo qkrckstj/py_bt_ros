@@ -1,0 +1,34 @@
+{
+  "city_bounds": [
+    -10,
+    -10,
+    10,
+    10
+  ],
+  "physical_size_m": [
+    5,
+    5
+  ],
+  "coordinate_scale": 1,
+  "physical_robot": "robot1",
+  "physical_motion_enabled": true,
+  "physical_start_confirmed": true,
+  "region_status": "bounded",
+  "physical_bounds": [
+    -10.0,
+    -10.0,
+    -5.0,
+    -5.0
+  ],
+  "display_anchor": [
+    -9.5,
+    -9.5,
+    1.5707963267948966
+  ],
+  "local_bounds": [
+    -0.5,
+    -4.5,
+    4.5,
+    0.5
+  ]
+}

@@ -14,6 +14,18 @@ class TeamActions:
         self.release_offset=1+self.max_tasks*self.max_crew*2+self.n
         self.size=self.release_offset+(self.max_tasks if cfg.get('enable_team_release') else 0)
 
+    def distance(self,r,a,b):
+        grid=self.grid.for_robot(r['id'],self.cfg) if self.cfg.get('robot_navigation_maps') else self.grid
+        return grid.distance(a,b)
+
+    def return_point(self,r,charger):
+        return self.cfg.get('robot_return_xy',{}).get(str(r['id']),charger)
+
+    def allowed(self,r,p,job=None):
+        if job is not None and r['id'] not in job.get('eligible_robots',range(self.n)):return False
+        bounds=self.cfg.get('robot_goal_bounds',{}).get(str(r['id']))
+        return bounds is None or (bounds[0]+.34<=p[0]<=bounds[2]-.34 and bounds[1]+.34<=p[1]<=bounds[3]-.34)
+
     def candidates(self, obs):
         result={0:[]};now=obs['time_s'];charger=obs['stations'][0]['xy']
         robots=obs['robots'];speed=self.cfg['speed_mps'];rate=self.cfg['battery_rates']
@@ -31,8 +43,8 @@ class TeamActions:
                     for r in pool:
                         for slot in slots:
                             p=j['work_positions'][slot]
-                            if blocked(r,p):continue
-                            go=self.grid.distance(r['xy'],p)/speed;back=self.grid.distance(p,charger)/speed
+                            if blocked(r,p) or not self.allowed(r,p,j):continue
+                            go=self.distance(r,r['xy'],p)/speed;back=self.distance(r,p,self.return_point(r,charger))/speed
                             remain=max(0.,j['seconds']-j['progress_s'])
                             # Conservative allowance for growth during approach and charger queue.
                             work=remain+(go*self.cfg.get('fire_growth_per_s',0.) if j['kind']=='fire' else 0.)
@@ -48,7 +60,7 @@ class TeamActions:
                         result[action]=list(proposals)
         for r in robots:
             if r['role'] not in ('idle','survey') or not r['ready'] or r['cooldown']>now:continue
-            if r['battery']<self.cfg.get('charge_request_below',80.) and math.isfinite(self.grid.distance(r['xy'],charger)):
+            if self.allowed(r,charger) and r['battery']<self.cfg.get('charge_request_below',80.) and math.isfinite(self.distance(r,r['xy'],charger)):
                 result[1+self.max_tasks*12+r['id']]=[(r['id'],'charge_request',None,None,None)]
         if self.cfg.get('enable_team_release'):
             for jid,j in obs['tasks'].items():
@@ -88,10 +100,11 @@ class TeamActions:
             options={}
             for slot in slots:
                 p=j['work_positions'][slot]
+                if not self.allowed(r,p,j):continue
                 if any(b['until']>now and math.dist(b['xy'],p)<.4 for b in r.get('blocked_targets',[])):continue
-                go=0. if own and r['state'] in ('gathering','working') else self.grid.distance(r['xy'],p)/speed
+                go=0. if own and r['state'] in ('gathering','working') else self.distance(r,r['xy'],p)/speed
                 eta=finish+go
-                back=self.grid.distance(p,obs['stations'][0]['xy'])/speed
+                back=self.distance(r,p,self.return_point(r,obs['stations'][0]['xy']))/speed
                 remain=max(0.,j['seconds']-j['progress_s'])
                 work=remain+(eta*self.cfg.get('fire_growth_per_s',0.) if j['kind']=='fire' else 0.)
                 need=(finish+work)*rates['work']+(go+back)*rates['move']+self.cfg['reserve']+5.
@@ -124,8 +137,9 @@ class TeamActions:
         charger=obs['stations'][0]['xy'];proposals=[]
         for r in obs['robots']:
             if r['role'] in ('charge','queue'):continue
-            need=self.grid.distance(r['xy'],charger)/self.cfg['speed_mps']*self.cfg['battery_rates']['move']+self.cfg['reserve']
-            if r['battery']<max(15.,need):proposals.append((r['id'],'charge_request',None,None,None))
+            need=self.distance(r,r['xy'],self.return_point(r,charger))/self.cfg['speed_mps']*self.cfg['battery_rates']['move']+self.cfg['reserve']
+            if r['battery']<max(15.,need):
+                proposals.append((r['id'],'charge_request',None,None,None) if self.allowed(r,charger) else (r['id'],'idle',None,None,None))
         return proposals
 
 
@@ -146,9 +160,9 @@ class KnownScheduler:
             if not possible:continue
             action=min(possible)  # Minimum feasible crew, nearest recruitment mode.
             arrivals=[0. if r['state'] in ('gathering','working') else
-                      self.actions.grid.distance(r['xy'],r['target'])/self.actions.cfg['speed_mps']
+                      self.actions.distance(r,r['xy'],r['target'])/self.actions.cfg['speed_mps']
                       for r in existing]
-            arrivals.extend(self.actions.grid.distance(robots[i]['xy'],target)/self.actions.cfg['speed_mps']
+            arrivals.extend(self.actions.distance(robots[i],robots[i]['xy'],target)/self.actions.cfg['speed_mps']
                             for i,_,target,_,_ in options[action])
             ranked.append((sorted(arrivals)[j['minimum']-1],int(jid),action))
         if ranked:return min(ranked)[2]

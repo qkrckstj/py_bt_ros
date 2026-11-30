@@ -6,13 +6,16 @@ from pathlib import Path
 import time
 import rclpy
 from rclpy.node import Node
+from rclpy.clock import Clock,ClockType
 from rclpy.action import ActionClient
 from rclpy.qos import QoSProfile,DurabilityPolicy
 from nav2_msgs.action import NavigateToPose
+from nav_msgs.msg import OccupancyGrid
+import array
 from lifecycle_msgs.msg import TransitionEvent
 from lifecycle_msgs.srv import GetState
 from std_msgs.msg import String
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import Twist,Point
 from visualization_msgs.msg import Marker,MarkerArray
 from webots_ros2_limo.exploration_bt import Leaf,sequence,Status
 from .engine import Mission
@@ -27,10 +30,25 @@ class Runtime(Node):
         super().__init__('city_task_manager',parameter_overrides=[])
         profile=Path(os.environ.get('CITY_SCENARIO_DIR',str(ROOT/'profiles/junyong_10_damage')))
         self.cfg=json.loads((profile/'scenario.json').read_text());self.grid=CityGrid(profile/'city.pgm')
+        self.physical=None
+        if os.environ.get('CITY_MR')=='1':
+            from .mixed_reality import PhysicalRobot
+            self.physical=PhysicalRobot(profile)
+        self.physical_pub=self.create_publisher(String,'/disaster/physical_pose',10)
         from .plugins import load_policy
-        self.engine=Mission(self.cfg,self.grid)
+        self.truth=CityGrid(profile/'truth.pgm') if self.cfg.get('prior_excludes_incidents') else self.grid
+        if os.environ.get('CITY_YOLO')=='1':self.cfg.update(tasks_known=False,yolo_discovery=True)
+        self.engine=Mission(self.cfg,self.grid,self.truth)
+        if self.cfg.get('yolo_discovery'):
+            self.create_subscription(String,'/disaster/yolo_confirmed',self.detected,10)
+        from .perception import RangeObservation
+        self.perception=RangeObservation(self.grid,self.truth,self.cfg.get('perception_radius',3.)) if self.cfg.get('prior_excludes_incidents') else None
+        self.perception_at=-1e9
         self.policy=load_policy(self.grid,self.cfg,
             allocator=os.environ.get('CITY_ALLOCATOR'), model=os.environ.get('CITY_PPO_MODEL'))
+        if os.environ.get('CITY_DEMO_REAL_DEBRIS_FIRST') == '1':
+            from .demo_sequence import RealDebrisFirst
+            self.policy = RealDebrisFirst(self.policy, self.grid, self.cfg)
         self.engine.policy_name=getattr(self.policy,'policy_name','BASELINE | nearest feasible team')
         self.nav_clients=[ActionClient(self,NavigateToPose,f'/robot{i+1}/navigate_to_pose') for i in range(len(self.cfg["starts"]))]
         self.nav_states=[False]*len(self.cfg["starts"])
@@ -39,21 +57,61 @@ class Runtime(Node):
         for i in range(len(self.cfg["starts"])):
             self.create_subscription(TransitionEvent,f'/robot{i+1}/bt_navigator/transition_event',
                 lambda m,i=i:self.nav_states.__setitem__(i,m.goal_state.id==3),10)
-        self.stops=[self.create_publisher(Twist,f'/robot{i+1}/cmd_vel',10) for i in range(len(self.cfg["starts"]))]
+        self.stops=[self.create_publisher(Twist,f'/robot{i+1}/cmd_vel_raw',10) for i in range(len(self.cfg["starts"]))]
         self.handles={};self.versions={};self.sending=set();self.progress={};self.last_pose=-1e9
         self.last_time=None;self.plan_at=-1e9;self.pub_at=-1e9;self.started=False;self.event_index=0
         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.publisher=self.create_publisher(String,'/disaster/observation',qos)
         self.markers=self.create_publisher(MarkerArray,'/disaster/markers',qos)
+        self.map_pub=self.create_publisher(OccupancyGrid,'/disaster/observed_map',qos)
+        self.publish_map()
         self.create_subscription(String,'/disaster/sim_poses',self.pose,10)
         self.team=sequence('TeamBT',Leaf('FreshFleet',self.fresh),Leaf('AssignFromPublicState',self.plan))
-        self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_clients[i].server_is_ready() else Status.RUNNING),
-                          Leaf('ExecuteTaskOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
+        self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_ready(i) else Status.RUNNING),
+                          Leaf('ExecuteSurveyWorkOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
+        self.engine_tick_at=-1e9
         self.create_timer(.2,self.tick)
+        if self.physical:self.create_timer(.1,self.physical_tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def physical_tick(self):
+        if self.physical:
+            p=self.physical.pose();valid=p is not None
+            if valid:self.engine.pose(0,p[:2],p[2],self.physical.speed)
+            else:self.engine.robots[0]['ready']=False
+            self.nav_states[0]=self.physical.ready()
+            self.physical_pub.publish(String(data=json.dumps(dict(valid=valid,pose=p,reason=self.physical.link.status.get('reason'),fault=self.physical.fault))))
+            if self.started and self.engine.phase=='RUNNING' and time.monotonic()-self.engine_tick_at<1.5:
+                self.physical.execute(self.engine)
+            else:self.physical.stop()
+
+    def nav_ready(self,i):
+        return self.physical.ready() if self.physical and i==0 else self.nav_clients[i].server_is_ready()
+
+    def detected(self, message):
+        from .yolo_trigger import TASK_KIND, associate
+        if self.engine.phase!='RUNNING' or time.monotonic()-self.last_pose>1.:return
+        try:
+            d=json.loads(message.data);robot=d['robot'];kind=d['kind']
+            age=self.get_clock().now().nanoseconds/1e9-float(d['stamp'])
+            if not isinstance(robot,int) or not 0<=robot<len(self.engine.robots) or kind not in TASK_KIND or not 0<=age<=1.5:return
+            index=associate(self.engine,kind,robot,float(d['center']))
+        except (KeyError,TypeError,ValueError):return
+        if index is not None and self.engine.discover(index,'yolo',robot):self.plan_at=-1e9
+
+    def publish_map(self):
+        m=OccupancyGrid();m.header.frame_id='map';m.header.stamp=self.get_clock().now().to_msg()
+        m.info.resolution=float(self.grid.resolution);m.info.width=self.grid.image.width;m.info.height=self.grid.image.height
+        m.info.origin.position.x=float(self.grid.origin[0]);m.info.origin.position.y=float(self.grid.origin[1]);m.info.origin.orientation.w=1.
+        import numpy as np
+        pixels=np.asarray(self.grid.image)[::-1]
+        m.data=array.array('b',np.where(pixels<200,100,0).astype('int8').tobytes())
+        self.map_pub.publish(m)
 
     def pose(self,m):
         data=json.loads(m.data);self.last_pose=time.monotonic()
-        for i,r in enumerate(data['robots']):self.engine.pose(i,r['xy'],r['yaw'],r['speed'])
+        for i,r in enumerate(data['robots']):
+            if self.physical and i==0:continue
+            self.engine.pose(i,r['xy'],r['yaw'],r['speed'])
 
     def fresh(self):
         return Status.SUCCESS if time.monotonic()-self.last_pose<1. and all(r['ready'] for r in self.engine.robots) else Status.RUNNING
@@ -71,8 +129,20 @@ class Runtime(Node):
         return Status.SUCCESS
 
     def execute(self,i):
+        if self.physical and i==0:
+            return Status.RUNNING
         r=self.engine.robots[i];version=r['version']
         if i in self.sending:return Status.RUNNING
+        if r['role']=='work' and self.engine.jobs.get(r['task'],{}).get('work_zone_radius') is not None:
+            if self.engine.in_work_area(r):
+                # End navigation at the service surface, then wait for actual stopping/quorum.
+                if i in self.handles:
+                    handle=self.handles.pop(i);self.sending.add(i)
+                    handle.cancel_goal_async().add_done_callback(lambda _,i=i:self.sending.discard(i))
+                self.versions[i]=version;r['nav_status']='work_area'
+                self.stops[i].publish(Twist())
+                return Status.RUNNING
+            if r['nav_status']=='work_area':self.versions.pop(i,None)
         if self.versions.get(i)!=version:
             if i in self.handles:
                 handle=self.handles.pop(i);self.sending.add(i)
@@ -113,9 +183,11 @@ class Runtime(Node):
         # Transition events may precede discovery while a PPO model is loading.
         # Verify actual lifecycle state until startup, without changing that state.
         wall=time.monotonic()
+        self.engine_tick_at=wall
         if not self.started and wall-self.nav_check_at>=2.:
             self.nav_check_at=wall
             for i,client in enumerate(self.nav_state_clients):
+                if self.physical and i==0:continue
                 if i in self.nav_checks or not client.service_is_ready():continue
                 future=client.call_async(GetState.Request());self.nav_checks[i]=(future,wall)
                 def checked(f,i=i):
@@ -128,7 +200,10 @@ class Runtime(Node):
                     future.cancel();self.nav_checks.pop(i,None)
         now=self.get_clock().now().nanoseconds/1e9
         dt=0. if self.last_time is None else max(0.,min(1.,now-self.last_time));self.last_time=now
-        if not self.started and self.fresh()==Status.SUCCESS and all(self.nav_states) and all(c.server_is_ready() for c in self.nav_clients):
+        if self.perception and now-self.perception_at>=3.:
+            self.perception_at=now
+            if self.perception.update(self.engine.robots):self.publish_map()
+        if not self.started and self.fresh()==Status.SUCCESS and all(self.nav_states) and all(self.nav_ready(i) for i in range(len(self.nav_clients))):
             self.started=True;self.engine.phase='RUNNING';self.get_logger().info('All configured Nav2 servers ready; city mission started')
         if self.started and self.engine.phase=='RUNNING':
             if self.fresh()==Status.SUCCESS:
@@ -142,14 +217,18 @@ class Runtime(Node):
         if now-self.pub_at<.5:return
         self.pub_at=now;obs=self.engine.observe();obs['team_bt']=self.team.snapshot()
         obs['readiness']=dict(nav_active=self.nav_states,pose_age_s=time.monotonic()-self.last_pose,
-                              action_servers=[c.server_is_ready() for c in self.nav_clients])
+                              action_servers=[self.nav_ready(i) for i in range(len(self.nav_clients))])
+        if self.physical:obs['physical_status']={**self.physical.link.status,'fault':self.physical.fault,'world_bounds':self.physical.config['physical_bounds']}
         obs['robot_bts']=[t.snapshot() for t in self.robot_trees]
+        if hasattr(self.policy,'tree'):
+            obs['allocation_bt']=self.policy.tree.snapshot()
+            obs['region_owners']=self.policy.owners
         self.publisher.publish(String(data=json.dumps(obs)))
         (ROOT/'runtime/latest.json').write_text(json.dumps(obs,indent=2))
         if self.engine.phase in ('COMPLETE','TIME_LIMIT','BATTERY_FAILURE'):
             (ROOT/'runtime/result.json').write_text(json.dumps(dict(backend='webots',
                 phase=self.engine.phase,time_s=self.engine.time,completed=sum(j['state']=='done' for j in self.engine.jobs.values()),
-                total=len(self.cfg['tasks']),seed=self.cfg.get('seed'),robots=len(self.cfg['starts']),
+                total=len(self.cfg['tasks']),surveyed=len(self.engine.surveyed),survey_excluded=len(self.engine.survey_excluded),survey_total=len(self.cfg['survey']),seed=self.cfg.get('seed'),robots=len(self.cfg['starts']),
                 policy=self.engine.policy_name,model=getattr(self.policy,'model_path',None),
                 model_sha256=getattr(self.policy,'model_sha256',None),
                 fire_growth_per_s=self.cfg.get('fire_growth_per_s',0.)),indent=2))
@@ -158,6 +237,9 @@ class Runtime(Node):
                 for e in self.engine.events[self.event_index:]:f.write(json.dumps(e)+'\n')
             self.event_index=len(self.engine.events)
         markers=MarkerArray()
+        if self.physical:
+            m=Marker();m.header.frame_id='map';m.ns='physical_region';m.id=0;m.type=Marker.LINE_STRIP;m.action=Marker.ADD;m.pose.orientation.w=1.;m.scale.x=.06;m.color.g=.8;m.color.b=.5;m.color.a=1.
+            a,b,c,d=self.physical.config['physical_bounds'];m.points=[Point(x=float(x),y=float(y),z=.04) for x,y in [(a,b),(c,b),(c,d),(a,d),(a,b)]];markers.markers.append(m)
         for r in obs['robots']:
             m=Marker();m.header.frame_id='map';m.ns='robots';m.id=r['id'];m.type=Marker.ARROW;m.action=Marker.ADD
             m.pose.position.x=float(r['xy'][0]);m.pose.position.y=float(r['xy'][1]);m.pose.position.z=.2
@@ -168,6 +250,40 @@ class Runtime(Node):
             m.pose.position.x=float(j['xy'][0]);m.pose.position.y=float(j['xy'][1]);m.pose.position.z=.8;m.pose.orientation.w=1.
             m.scale.z=.4;m.color.r=.2;m.color.g=.6;m.color.b=.2;m.color.a=1.
             m.text=f"{j['kind']} {100*j['progress_s']/j['seconds']:.0f}% ({j['working']}/{j['minimum']})";markers.markers.append(m)
+        for key,j in obs['tasks'].items():
+            radius=j.get('work_zone_radius')
+            if radius is None:continue
+            m=Marker();m.header.frame_id='map';m.ns='work_areas';m.id=int(key);m.type=Marker.LINE_LIST
+            m.pose.orientation.w=1.;m.scale.x=.035;m.color.r=.65;m.color.g=.45;m.color.b=.2;m.color.a=.6
+            for cx,cy in j['work_positions']:
+                for k in range(32):
+                    for angle in (k*math.tau/32,(k+1)*math.tau/32):
+                        m.points.append(Point(x=cx+radius*math.cos(angle),y=cy+radius*math.sin(angle),z=.06))
+            markers.markers.append(m)
+        for z in obs.get('regions',[]):
+            x0,y0,x1,y1=z['bounds']
+            m=Marker();m.header.frame_id='map';m.ns='regions';m.id=z['id'];m.type=Marker.LINE_STRIP
+            m.pose.orientation.w=1.;m.scale.x=.035;m.color.r=.35;m.color.g=.45;m.color.b=.55;m.color.a=.6
+            m.points=[Point(x=float(x),y=float(y),z=.03) for x,y in ((x0,y0),(x1,y0),(x1,y1),(x0,y1),(x0,y0))]
+            markers.markers.append(m)
+            label=Marker();label.header.frame_id='map';label.ns='region_labels';label.id=z['id'];label.type=Marker.TEXT_VIEW_FACING
+            label.pose.position.x=(x0+x1)/2;label.pose.position.y=y1-.5;label.pose.position.z=.15;label.pose.orientation.w=1.
+            label.scale.z=.45;label.color.r=.2;label.color.g=.35;label.color.b=.4;label.color.a=1.
+            label.text=f"{z['name']} {z['visited']}/{z['total']}"+(f" (blocked {z['excluded']})" if z.get('excluded') else '');markers.markers.append(label)
+        for visited in (False,True):
+            m=Marker();m.header.frame_id='map';m.ns='inspection_points';m.id=int(visited);m.type=Marker.SPHERE_LIST
+            m.pose.orientation.w=1.;m.scale.x=m.scale.y=.2;m.scale.z=.05;m.color.a=.7
+            m.color.r,m.color.g,m.color.b=(.2,.6,.35) if visited else (.5,.5,.5)
+            m.points=[Point(x=float(p[0]),y=float(p[1]),z=.05) for i,p in enumerate(obs['survey']) if (i in obs['surveyed'])==visited]
+            markers.markers.append(m)
+        for r in obs['robots']:
+            m=Marker();m.header.frame_id='map';m.ns='goals';m.id=r['id'];m.type=Marker.SPHERE
+            m.pose.orientation.w=1.;m.scale.x=m.scale.y=.35;m.scale.z=.1;m.color.a=1.
+            m.color.r,m.color.g,m.color.b=(.2,.55,.8) if r['role']=='survey' else (.9,.5,.15)
+            if r['target']:
+                m.pose.position.x=float(r['target'][0]);m.pose.position.y=float(r['target'][1]);m.pose.position.z=.1
+            else:m.action=Marker.DELETE
+            markers.markers.append(m)
         self.markers.publish(markers)
 
 
@@ -176,6 +292,7 @@ def main():
     try:rclpy.spin(node)
     except KeyboardInterrupt:pass
     finally:
+        if node.physical:node.physical.close()
         for pub in node.stops:pub.publish(Twist())
         node.destroy_node()
         if rclpy.ok():rclpy.shutdown()

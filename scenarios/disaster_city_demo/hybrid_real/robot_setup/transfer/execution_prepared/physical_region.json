@@ -1,0 +1,9 @@
+{
+  "bounds": [
+    -2.0,
+    -6.0,
+    6.0,
+    2.0
+  ],
+  "description": "Start (-10,-10), heading +Y, room [-12,-4] on both display axes."
+}

@@ -9,3 +9,12 @@ recordings/
 !/results/
 !/results/**
 !disaster_city/profiles/**/*.jpg
+
+# Local robot credentials, runtime state, and generated recordings
+*.key
+*.lock
+*.log
+**/real_reference.json
+**/active_reference.json
+**/live_alignment.json
+**/*.before_*

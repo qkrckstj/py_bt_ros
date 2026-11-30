@@ -3,10 +3,11 @@
 Publish physical lidar and wheel/IMU odometry. No GPS or world truth is used.
 """
 import math
+import os
 import rclpy
 from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import Odometry
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import LaserScan, Image
 from rclpy.qos import qos_profile_sensor_data
 from tf2_ros import TransformBroadcaster
 from .exploration_localization import MappingScanGate, integrate, scan_geometry
@@ -31,6 +32,12 @@ class FlatDriver:
         step = int(self.robot.getBasicTimeStep())
         for device in [*self.encoders, self.imu]:
             device.enable(step)
+        self.camera = None
+        if os.environ.get('CITY_YOLO') == '1':
+            self.camera = self.robot.getDevice('disaster_rgb')
+            self.camera.enable(step * max(1, round(400 / step)))
+            self.image_pub = self.node.create_publisher(Image, 'disaster_rgb', qos_profile_sensor_data)
+            self.last_image = -1.
         self.lidar.enable(100)
         self.scan_pub = self.node.create_publisher(LaserScan, 'scan', qos_profile_sensor_data)
         self.mapping_scan_pub = self.node.create_publisher(LaserScan, 'scan_mapping_input', qos_profile_sensor_data)
@@ -64,6 +71,14 @@ class FlatDriver:
     def step(self):
         rclpy.spin_once(self.node, timeout_sec=0)
         now = self.robot.getTime()
+        if self.camera is not None and now-self.last_image >= .4:
+            raw = self.camera.getImage()
+            if raw:
+                width,height=self.camera.getWidth(),self.camera.getHeight()
+                msg=Image(height=height,width=width,encoding='bgra8',step=width*4,data=bytes(raw))
+                msg.header.stamp=self.stamp(now)
+                self.image_pub.publish(msg)
+                self.last_image=now
         v, w = self.velocity if now-self.received < .5 else (0., 0.)
         # Ramp acceleration to reduce wheel slip at the higher cruise speed.
         # A stop from the path coordinator still brakes immediately.

@@ -35,10 +35,19 @@ def load_policy(grid, cfg, allocator=None, model=None):
     if allocator and model:
         raise ValueError('Select CITY_ALLOCATOR or CITY_PPO_MODEL, not both')
     if allocator:
+        if allocator=='hungarian':
+            from .hungarian import RegionHungarianPolicy
+            return RegionHungarianPolicy(grid,cfg)
         return MaskedScheduler(grid, cfg, allocator)
     if model:
+        if cfg.get('regional_exploration'):
+            from .rl.exploration import ExplorationPpo
+            return ExplorationPpo(grid,cfg,model)
         from .rl.runtime_policy import PpoScheduler
         return PpoScheduler(grid, cfg, model)
+    if cfg.get('regional_exploration'):
+        from .regions import RegionDistancePolicy
+        return RegionDistancePolicy(grid, cfg)
     if cfg.get('tasks_known'):
         return KnownScheduler(grid, cfg)
     from .policy import Baseline

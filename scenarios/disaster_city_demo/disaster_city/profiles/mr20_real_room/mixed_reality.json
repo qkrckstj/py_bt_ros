@@ -1,0 +1,34 @@
+{
+  "city_bounds": [
+    -10,
+    -10,
+    10,
+    10
+  ],
+  "physical_size_m": [
+    5.15,
+    6.550000000000001
+  ],
+  "coordinate_scale": 1,
+  "physical_robot": "robot1",
+  "physical_motion_enabled": true,
+  "physical_start_confirmed": true,
+  "region_status": "saved map localization; live scan aligned",
+  "physical_bounds": [
+    -10.0,
+    -10.0,
+    -4.85,
+    -3.45
+  ],
+  "display_anchor": [
+    -7.425,
+    -6.725,
+    0.0
+  ],
+  "local_bounds": [
+    -2.575,
+    -3.2750000000000004,
+    2.575,
+    3.2749999999999995
+  ]
+}

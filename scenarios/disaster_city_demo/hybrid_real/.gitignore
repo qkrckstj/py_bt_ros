@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.key
+real_reference.json
+*.lock
+robot[1-4].urdf
+config/*_runtime_nav.yaml
+moon/worlds/hybrid_runtime.wbt
+robot_setup/download/
+robot_setup/**/real_nav2_bounded.yaml
