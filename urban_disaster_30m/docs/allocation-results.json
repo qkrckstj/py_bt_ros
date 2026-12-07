@@ -1,0 +1,768 @@
+[
+  {
+    "method": "milp-cpsat",
+    "execution": "offline",
+    "unavailable": null,
+    "completed": [
+      "fire",
+      "hydrant",
+      "sinkhole",
+      "electrical",
+      "fallen_tree",
+      "large_rubble",
+      "small_rubble"
+    ],
+    "remaining": [],
+    "rounds": [
+      {
+        "assignment": {
+          "robot2": [
+            "fire",
+            2
+          ],
+          "robot3": [
+            "hydrant",
+            3
+          ],
+          "robot4": [
+            "fire",
+            3
+          ],
+          "robot5": [
+            "hydrant",
+            0
+          ],
+          "robot6": [
+            "sinkhole",
+            0
+          ]
+        },
+        "distance_m": 134.26411242462783,
+        "duration_s": 114.74528696179227,
+        "allocation_ms": 143.18475100003525,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "electrical",
+            1
+          ],
+          "robot3": [
+            "electrical",
+            0
+          ],
+          "robot4": [
+            "fallen_tree",
+            2
+          ],
+          "robot5": [
+            "fallen_tree",
+            0
+          ],
+          "robot6": [
+            "fallen_tree",
+            1
+          ]
+        },
+        "distance_m": 91.85425218313647,
+        "duration_s": 102.1738583903637,
+        "allocation_ms": 4.143846000033591,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "large_rubble",
+            3
+          ],
+          "robot3": [
+            "large_rubble",
+            2
+          ],
+          "robot4": [
+            "large_rubble",
+            0
+          ],
+          "robot5": [
+            "small_rubble",
+            0
+          ],
+          "robot6": [
+            "large_rubble",
+            1
+          ]
+        },
+        "distance_m": 41.86411242462783,
+        "duration_s": 74.77345908033901,
+        "allocation_ms": 3.0548589998034004,
+        "messages": 0
+      }
+    ],
+    "distance_m": 267.9824770323921,
+    "duration_s": 291.692604432495,
+    "allocation_ms": 150.38345599987224,
+    "messages": 0
+  },
+  {
+    "method": "milp-cpsat",
+    "execution": "offline",
+    "unavailable": "robot6",
+    "completed": [
+      "fire",
+      "sinkhole",
+      "small_rubble",
+      "electrical",
+      "hydrant",
+      "fallen_tree",
+      "large_rubble"
+    ],
+    "remaining": [],
+    "rounds": [
+      {
+        "assignment": {
+          "robot2": [
+            "small_rubble",
+            0
+          ],
+          "robot3": [
+            "fire",
+            2
+          ],
+          "robot4": [
+            "sinkhole",
+            0
+          ],
+          "robot5": [
+            "fire",
+            3
+          ]
+        },
+        "distance_m": 96.84340174650916,
+        "duration_s": 113.03100124750655,
+        "allocation_ms": 129.86516999990272,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "electrical",
+            0
+          ],
+          "robot3": [
+            "hydrant",
+            2
+          ],
+          "robot4": [
+            "electrical",
+            1
+          ],
+          "robot5": [
+            "hydrant",
+            3
+          ]
+        },
+        "distance_m": 48.18354150501781,
+        "duration_s": 91.17385839036369,
+        "allocation_ms": 3.148455999962607,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "fallen_tree",
+            0
+          ],
+          "robot3": [
+            "fallen_tree",
+            2
+          ],
+          "robot4": [
+            "fallen_tree",
+            1
+          ],
+          "robot5": [
+            "fallen_tree",
+            4
+          ]
+        },
+        "distance_m": 63.963122229491894,
+        "duration_s": 92.77345908033902,
+        "allocation_ms": 2.758524999990186,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "large_rubble",
+            2
+          ],
+          "robot3": [
+            "large_rubble",
+            0
+          ],
+          "robot4": [
+            "large_rubble",
+            3
+          ],
+          "robot5": [
+            "large_rubble",
+            1
+          ]
+        },
+        "distance_m": 40.40326198800053,
+        "duration_s": 84.71711484324551,
+        "allocation_ms": 1.8817780000972562,
+        "messages": 0
+      }
+    ],
+    "distance_m": 249.3933274690194,
+    "duration_s": 381.69543356145476,
+    "allocation_ms": 137.65392899995277,
+    "messages": 0
+  },
+  {
+    "method": "cbba",
+    "execution": "offline",
+    "unavailable": null,
+    "completed": [
+      "fire",
+      "sinkhole",
+      "hydrant",
+      "small_rubble",
+      "large_rubble",
+      "electrical",
+      "fallen_tree"
+    ],
+    "remaining": [],
+    "rounds": [
+      {
+        "assignment": {
+          "robot3": [
+            "fire",
+            3
+          ],
+          "robot2": [
+            "fire",
+            2
+          ],
+          "robot6": [
+            "fire",
+            1
+          ],
+          "robot5": [
+            "fire",
+            0
+          ],
+          "robot4": [
+            "sinkhole",
+            0
+          ]
+        },
+        "distance_m": 149.40425218313646,
+        "duration_s": 121.1738583903637,
+        "allocation_ms": 0.10317299984308193,
+        "messages": 80
+      },
+      {
+        "assignment": {
+          "robot3": [
+            "hydrant",
+            3
+          ],
+          "robot2": [
+            "hydrant",
+            2
+          ],
+          "robot6": [
+            "hydrant",
+            1
+          ],
+          "robot5": [
+            "hydrant",
+            0
+          ],
+          "robot4": [
+            "small_rubble",
+            1
+          ]
+        },
+        "distance_m": 58.820389564530004,
+        "duration_s": 59.88814410464941,
+        "allocation_ms": 0.13555100008488807,
+        "messages": 80
+      },
+      {
+        "assignment": {
+          "robot5": [
+            "large_rubble",
+            5
+          ],
+          "robot6": [
+            "large_rubble",
+            4
+          ],
+          "robot2": [
+            "large_rubble",
+            3
+          ],
+          "robot4": [
+            "large_rubble",
+            0
+          ]
+        },
+        "distance_m": 22.16939936939408,
+        "duration_s": 76.48774479462473,
+        "allocation_ms": 0.11715300001924334,
+        "messages": 60
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "electrical",
+            1
+          ],
+          "robot6": [
+            "electrical",
+            0
+          ],
+          "robot5": [
+            "electrical",
+            2
+          ]
+        },
+        "distance_m": 23.232551309881874,
+        "duration_s": 56.1738583903637,
+        "allocation_ms": 0.09541400004309253,
+        "messages": 84
+      },
+      {
+        "assignment": {
+          "robot4": [
+            "fallen_tree",
+            2
+          ],
+          "robot6": [
+            "fallen_tree",
+            0
+          ],
+          "robot2": [
+            "fallen_tree",
+            1
+          ],
+          "robot5": [
+            "fallen_tree",
+            3
+          ],
+          "robot3": [
+            "fallen_tree",
+            4
+          ]
+        },
+        "distance_m": 71.84369314910191,
+        "duration_s": 92.77345908033902,
+        "allocation_ms": 0.0738589999400574,
+        "messages": 60
+      }
+    ],
+    "distance_m": 325.4702855760443,
+    "duration_s": 406.49706476034055,
+    "allocation_ms": 0.5251499999303633,
+    "messages": 364
+  },
+  {
+    "method": "cbba",
+    "execution": "offline",
+    "unavailable": "robot6",
+    "completed": [
+      "fire",
+      "hydrant",
+      "sinkhole",
+      "large_rubble",
+      "electrical",
+      "small_rubble",
+      "fallen_tree"
+    ],
+    "remaining": [],
+    "rounds": [
+      {
+        "assignment": {
+          "robot3": [
+            "fire",
+            3
+          ],
+          "robot2": [
+            "fire",
+            2
+          ],
+          "robot5": [
+            "fire",
+            1
+          ],
+          "robot4": [
+            "fire",
+            0
+          ]
+        },
+        "distance_m": 116.34340174650916,
+        "duration_s": 125.45957267607798,
+        "allocation_ms": 0.07767300007799349,
+        "messages": 48
+      },
+      {
+        "assignment": {
+          "robot3": [
+            "sinkhole",
+            0
+          ],
+          "robot2": [
+            "sinkhole",
+            1
+          ],
+          "robot5": [
+            "hydrant",
+            3
+          ],
+          "robot4": [
+            "hydrant",
+            2
+          ]
+        },
+        "distance_m": 42.36382102203508,
+        "duration_s": 51.14568627181694,
+        "allocation_ms": 0.07582600005662243,
+        "messages": 28
+      },
+      {
+        "assignment": {
+          "robot4": [
+            "large_rubble",
+            4
+          ],
+          "robot5": [
+            "large_rubble",
+            5
+          ],
+          "robot3": [
+            "large_rubble",
+            3
+          ],
+          "robot2": [
+            "large_rubble",
+            2
+          ]
+        },
+        "distance_m": 34.66382102203509,
+        "duration_s": 97.14568627181694,
+        "allocation_ms": 0.107549999938783,
+        "messages": 72
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "electrical",
+            0
+          ],
+          "robot3": [
+            "electrical",
+            1
+          ],
+          "robot4": [
+            "electrical",
+            2
+          ],
+          "robot5": [
+            "small_rubble",
+            1
+          ]
+        },
+        "distance_m": 23.14340174650917,
+        "duration_s": 46.03100124750655,
+        "allocation_ms": 0.06034800003362761,
+        "messages": 24
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "fallen_tree",
+            0
+          ],
+          "robot3": [
+            "fallen_tree",
+            1
+          ],
+          "robot4": [
+            "fallen_tree",
+            2
+          ],
+          "robot5": [
+            "fallen_tree",
+            4
+          ]
+        },
+        "distance_m": 62.222982470983254,
+        "duration_s": 90.63060193748187,
+        "allocation_ms": 0.05704499994862999,
+        "messages": 48
+      }
+    ],
+    "distance_m": 278.73742800807173,
+    "duration_s": 410.41254840470026,
+    "allocation_ms": 0.37844200005565654,
+    "messages": 220
+  },
+  {
+    "method": "milp-cpsat",
+    "execution": "webots",
+    "unavailable": null,
+    "completed": [
+      "fire",
+      "hydrant",
+      "sinkhole",
+      "electrical",
+      "fallen_tree",
+      "large_rubble",
+      "small_rubble"
+    ],
+    "remaining": [],
+    "rounds": [
+      {
+        "assignment": {
+          "robot2": [
+            "fire",
+            2
+          ],
+          "robot3": [
+            "hydrant",
+            3
+          ],
+          "robot4": [
+            "fire",
+            3
+          ],
+          "robot5": [
+            "hydrant",
+            0
+          ],
+          "robot6": [
+            "sinkhole",
+            0
+          ]
+        },
+        "distance_m": 134.26411242462783,
+        "duration_s": 114.74528696179227,
+        "allocation_ms": 142.14000800006943,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "electrical",
+            1
+          ],
+          "robot3": [
+            "electrical",
+            0
+          ],
+          "robot4": [
+            "fallen_tree",
+            2
+          ],
+          "robot5": [
+            "fallen_tree",
+            0
+          ],
+          "robot6": [
+            "fallen_tree",
+            1
+          ]
+        },
+        "distance_m": 91.85425218313647,
+        "duration_s": 102.1738583903637,
+        "allocation_ms": 3.864675999921019,
+        "messages": 0
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "large_rubble",
+            3
+          ],
+          "robot3": [
+            "large_rubble",
+            2
+          ],
+          "robot4": [
+            "large_rubble",
+            0
+          ],
+          "robot5": [
+            "small_rubble",
+            0
+          ],
+          "robot6": [
+            "large_rubble",
+            1
+          ]
+        },
+        "distance_m": 41.86411242462783,
+        "duration_s": 74.77345908033901,
+        "allocation_ms": 2.9992830000082904,
+        "messages": 0
+      }
+    ],
+    "distance_m": 267.9824770323921,
+    "duration_s": 291.692604432495,
+    "allocation_ms": 149.00396699999874,
+    "messages": 0
+  },
+  {
+    "method": "cbba",
+    "execution": "webots",
+    "unavailable": null,
+    "completed": [
+      "fire",
+      "sinkhole",
+      "hydrant",
+      "small_rubble",
+      "large_rubble",
+      "electrical",
+      "fallen_tree"
+    ],
+    "remaining": [],
+    "rounds": [
+      {
+        "assignment": {
+          "robot3": [
+            "fire",
+            3
+          ],
+          "robot2": [
+            "fire",
+            2
+          ],
+          "robot6": [
+            "fire",
+            1
+          ],
+          "robot5": [
+            "fire",
+            0
+          ],
+          "robot4": [
+            "sinkhole",
+            0
+          ]
+        },
+        "distance_m": 149.40425218313646,
+        "duration_s": 121.1738583903637,
+        "allocation_ms": 0.10981700006595929,
+        "messages": 80
+      },
+      {
+        "assignment": {
+          "robot3": [
+            "hydrant",
+            3
+          ],
+          "robot2": [
+            "hydrant",
+            2
+          ],
+          "robot6": [
+            "hydrant",
+            1
+          ],
+          "robot5": [
+            "hydrant",
+            0
+          ],
+          "robot4": [
+            "small_rubble",
+            1
+          ]
+        },
+        "distance_m": 58.820389564530004,
+        "duration_s": 59.88814410464941,
+        "allocation_ms": 0.13724099994760763,
+        "messages": 80
+      },
+      {
+        "assignment": {
+          "robot5": [
+            "large_rubble",
+            5
+          ],
+          "robot6": [
+            "large_rubble",
+            4
+          ],
+          "robot2": [
+            "large_rubble",
+            3
+          ],
+          "robot4": [
+            "large_rubble",
+            0
+          ]
+        },
+        "distance_m": 22.16939936939408,
+        "duration_s": 76.48774479462473,
+        "allocation_ms": 0.09401400006936456,
+        "messages": 60
+      },
+      {
+        "assignment": {
+          "robot2": [
+            "electrical",
+            1
+          ],
+          "robot6": [
+            "electrical",
+            0
+          ],
+          "robot5": [
+            "electrical",
+            2
+          ]
+        },
+        "distance_m": 23.232551309881874,
+        "duration_s": 56.1738583903637,
+        "allocation_ms": 0.09223799997926108,
+        "messages": 84
+      },
+      {
+        "assignment": {
+          "robot4": [
+            "fallen_tree",
+            2
+          ],
+          "robot6": [
+            "fallen_tree",
+            0
+          ],
+          "robot2": [
+            "fallen_tree",
+            1
+          ],
+          "robot5": [
+            "fallen_tree",
+            3
+          ],
+          "robot3": [
+            "fallen_tree",
+            4
+          ]
+        },
+        "distance_m": 71.84369314910191,
+        "duration_s": 92.77345908033902,
+        "allocation_ms": 0.07464400005119387,
+        "messages": 60
+      }
+    ],
+    "distance_m": 325.4702855760443,
+    "duration_s": 406.49706476034055,
+    "allocation_ms": 0.5079540001133864,
+    "messages": 364
+  }
+]
