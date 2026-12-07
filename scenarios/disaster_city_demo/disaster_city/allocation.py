@@ -11,10 +11,11 @@ class TeamActions:
     def __init__(self, grid, cfg):
         self.grid,self.cfg=grid,cfg
         self.n=len(cfg['starts']);self.max_tasks=len(cfg['tasks']);self.max_crew=6
+        self.departure_deadlines = {}
         self.release_offset=1+self.max_tasks*self.max_crew*2+self.n
         self.size=self.release_offset+(self.max_tasks if cfg.get('enable_team_release') else 0)
 
-    def candidates(self, obs):
+    def candidates(self, obs, *, include_release=True):
         result={0:[]};now=obs['time_s'];charger=obs['stations'][0]['xy']
         robots=obs['robots'];speed=self.cfg['speed_mps'];rate=self.cfg['battery_rates']
         available=[r for r in robots if r['role'] in ('idle','survey') and r['ready'] and r['cooldown']<=now]
@@ -29,6 +30,7 @@ class TeamActions:
                 for count in range(1,min(len(free),self.max_crew,len(pool))+1):
                     choices=[]
                     for r in pool:
+                        if r['id'] not in j.get('eligible_robots', range(self.n)):continue
                         for slot in slots:
                             p=j['work_positions'][slot]
                             if blocked(r,p):continue
@@ -50,15 +52,58 @@ class TeamActions:
             if r['role'] not in ('idle','survey') or not r['ready'] or r['cooldown']>now:continue
             if r['battery']<self.cfg.get('charge_request_below',80.) and math.isfinite(self.grid.distance(r['xy'],charger)):
                 result[1+self.max_tasks*12+r['id']]=[(r['id'],'charge_request',None,None,None)]
-        if self.cfg.get('enable_team_release'):
-            for jid,j in obs['tasks'].items():
-                since=j.get('waiting_since')
-                if since is None or now-since<self.cfg.get('team_wait_release_s',30.):continue
-                if j['state'] in ('working','done'):continue
-                if self.quorum_eta(obs,jid)<=self.cfg.get('team_arrival_grace_s',15.):continue
-                if not any(k!=jid and t['state']!='done' for k,t in obs['tasks'].items()):continue
-                result[self.release_offset+int(jid)]=[(-1,'release_team',None,jid,None)]
+        if include_release:
+            for jid in self.delayed_teams(obs):
+                result[self.release_offset+int(jid)] = [(-1, 'release_team', None, jid, None)]
         return result
+
+    def delayed_teams(self, obs):
+        if not self.cfg.get('enable_team_release'):
+            return
+        now = obs['time_s']
+        for jid, job in obs['tasks'].items():
+            since = job.get('waiting_since')
+            if since is None or job['state'] in ('working', 'done'):
+                self.departure_deadlines.pop(jid, None)
+                continue
+            grace = self.cfg.get('team_arrival_grace_s', 15.)
+            # The first arrival does not shorten the deadline for the rest of the crew.
+            crew = [r for r in obs['robots'] if r['role'] == 'work' and r['task'] == jid]
+            signature = (since, tuple((r['id'], r['version']) for r in crew))
+            previous, deadline = self.departure_deadlines.get(jid, (None, now))
+            if previous != signature:
+                arrivals = sorted(self.grid.distance(r['xy'], r['target']) / self.cfg['speed_mps']
+                                  for r in crew if r['ready'] and r['target'] is not None)
+                eta = arrivals[job['minimum']-1] if len(arrivals) >= job['minimum'] else math.inf
+                deadline = now + 1.25 * eta + grace if math.isfinite(eta) else now
+                self.departure_deadlines[jid] = (signature, deadline)
+            if now < deadline:
+                continue
+            if now-since < self.cfg.get('team_wait_release_s', 30.):
+                continue
+            if not any(k != jid and task['state'] != 'done' and
+                       task.get('retry_after_s', 0.) <= now for k, task in obs['tasks'].items()):
+                continue
+            if self.quorum_eta(obs, jid) > grace:
+                yield jid
+
+    def delayed_reassignment(self, obs):
+        """Select a delayed crew only if its release enables another work assignment."""
+        from copy import deepcopy
+
+        for jid in self.delayed_teams(obs):
+            crew = {r['id'] for r in obs['robots'] if r['role'] == 'work' and r['task'] == jid}
+            if not crew:
+                continue
+            preview = deepcopy(obs)
+            del preview['tasks'][jid]
+            for robot in preview['robots']:
+                if robot['id'] in crew:
+                    robot.update(role='idle', task=None, slot=None, target=None, state='idle')
+            for proposals in self.candidates(preview, include_release=False).values():
+                if any(role == 'work' and robot in crew for robot, role, *_ in proposals):
+                    return jid, proposals
+        return None
 
     def quorum_eta(self,obs,jid):
         """Earliest feasible quorum, including idle and soon-finishing workers.
@@ -73,6 +118,7 @@ class TeamActions:
         reserved={r['slot'] for r in crew}
         edges={}
         for r in obs['robots']:
+            if r['id'] not in j.get('eligible_robots', range(self.n)):continue
             if not r['ready'] or r['cooldown']>now:continue
             finish=0.;own=r['role']=='work' and r['task']==jid
             if own:

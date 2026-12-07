@@ -111,7 +111,7 @@ class Mission:
                     j['seconds']+=growth;j['growth_s']=j.get('growth_s',0.)+growth
         if self.cfg.get('enable_team_release',False):
             for j in self.jobs.values():
-                if 0<j['arrived']<j['minimum'] and j['state'] not in ('working','done'):
+                if j['assigned'] > 0 and j['arrived'] < j['minimum'] and j['state'] not in ('working','done'):
                     if j.get('waiting_since') is None:j['waiting_since']=self.time
                 else:j['waiting_since']=None
         rate=self.cfg['battery_rates']

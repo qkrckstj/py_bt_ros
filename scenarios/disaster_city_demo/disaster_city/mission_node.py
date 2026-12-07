@@ -14,7 +14,8 @@ from lifecycle_msgs.srv import GetState
 from std_msgs.msg import String
 from geometry_msgs.msg import Twist
 from visualization_msgs.msg import Marker,MarkerArray
-from webots_ros2_limo.exploration_bt import Leaf,sequence,Status
+from webots_ros2_limo.exploration_bt import Leaf,sequence,fallback,Status
+from .allocation import TeamActions
 from .engine import Mission
 from .yolo_trigger import TASK_KIND, associate
 from .grid import CityGrid
@@ -33,6 +34,7 @@ class Runtime(Node):
             self.create_subscription(String, '/disaster/yolo_confirmed', self.detected, 10)
         from .plugins import load_policy
         self.engine=Mission(self.cfg,self.grid)
+        self.ppo_enabled = bool(os.environ.get('CITY_PPO_MODEL'))
         self.policy=load_policy(self.grid,self.cfg,
             allocator=os.environ.get('CITY_ALLOCATOR'), model=os.environ.get('CITY_PPO_MODEL'))
         self.engine.policy_name=getattr(self.policy,'policy_name','BASELINE | nearest feasible team')
@@ -50,9 +52,15 @@ class Runtime(Node):
         self.publisher=self.create_publisher(String,'/disaster/observation',qos)
         self.markers=self.create_publisher(MarkerArray,'/disaster/markers',qos)
         self.create_subscription(String,'/disaster/sim_poses',self.pose,10)
-        self.team=sequence('TeamBT',Leaf('FreshFleet',self.fresh),Leaf('AssignFromPublicState',self.plan))
-        self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_clients[i].server_is_ready() else Status.RUNNING),
-                          Leaf('ExecuteTaskOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
+        self.cancel_requested = set()
+        self.team_actions = TeamActions(self.grid, self.cfg)
+        self.team = sequence('ReactiveSequence', Leaf('FleetFresh', self.fresh),
+            fallback('Fallback', sequence('Sequence', Leaf('DecisionDue', self.decision_due),
+                Leaf('BuildActionMask', self.build_action_mask), Leaf('PPOSelect', self.select),
+                Leaf('ApplyAssignmentChanges', self.apply_changes)),
+                Leaf('KeepAssignments', lambda: Status.SUCCESS)))
+        self.robot_trees = [self.robot_tree(i) for i in range(len(self.cfg['starts']))]
+        self.engine_tick_at=-1e9
         self.create_timer(.2,self.tick)
 
     def detected(self, message):
@@ -78,49 +86,135 @@ class Runtime(Node):
     def fresh(self):
         return Status.SUCCESS if time.monotonic()-self.last_pose<1. and all(r['ready'] for r in self.engine.robots) else Status.RUNNING
 
-    def plan(self):
-        if self.engine.time<self.plan_at+self.cfg.get("decision_period_s",1.):return Status.SUCCESS
-        self.plan_at=self.engine.time
-        proposals=self.policy.decide(self.engine.observe())
-        if hasattr(self.policy,'last_action'):
-            self.engine.event('policy_action',action=self.policy.last_action)
+    def decision_due(self):
+        return (Status.SUCCESS if self.engine.time >= self.plan_at +
+                self.cfg.get('decision_period_s', 1.) else Status.FAILURE)
+
+    def build_action_mask(self):
+        self.plan_at = self.engine.time
+        obs = self.engine.observe()
+        self.reassignment = None if self.ppo_enabled else self.team_actions.delayed_reassignment(obs)
+        if self.reassignment is not None:
+            self.engine.release_team(self.reassignment[0])
+        self.plan_observation = self.engine.observe()
+        prepare = getattr(self.policy, 'prepare', None)
+        self.plan_options = prepare(self.plan_observation) if prepare else None
+        return Status.SUCCESS
+
+    def select(self):
+        if self.plan_options is None:
+            self.proposals = self.policy.decide(self.plan_observation)
+        else:
+            self.proposals = self.policy.select_prepared(self.plan_observation, self.plan_options)
+        if hasattr(self.policy, 'last_action'):
+            self.engine.event('policy_action', action=self.policy.last_action)
+        if self.reassignment is not None and not self.proposals:
+            self.proposals = self.reassignment[1]
+        return Status.SUCCESS if self.proposals else Status.FAILURE
+
+    def apply_changes(self):
+        proposals = self.proposals
         for i,role,target,task,slot in proposals:
             if role=='release_team':self.engine.release_team(task)
             elif role=='charge_request':self.engine.charge(i)
             else:self.engine.assign(i,role,target,task,slot)
         return Status.SUCCESS
 
-    def execute(self,i):
-        r=self.engine.robots[i];version=r['version']
-        if i in self.sending:return Status.RUNNING
-        if self.versions.get(i)!=version:
-            if i in self.handles:
-                handle=self.handles.pop(i);self.sending.add(i)
-                def cancelled(_):self.sending.discard(i)
-                handle.cancel_goal_async().add_done_callback(cancelled)
-                return Status.RUNNING
-            self.versions[i]=version
-            if r['target'] is None:self.stops[i].publish(Twist());return Status.SUCCESS
-            goal=NavigateToPose.Goal();goal.pose.header.frame_id='map'
-            goal.pose.pose.position.x=float(r['target'][0]);goal.pose.pose.position.y=float(r['target'][1])
-            yaw=math.atan2(r['target'][1]-r['xy'][1],r['target'][0]-r['xy'][0])
-            goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
-            self.sending.add(i);self.progress[i]=(self.engine.time,list(r['xy']))
-            def accepted(f):
-                self.sending.discard(i)
-                try:h=f.result()
-                except Exception:self.engine.failed(i,version);return
-                if not h.accepted:self.engine.failed(i,version);return
-                self.handles[i]=h;r['nav_status']='navigating'
-                def done(f):
-                    if self.handles.get(i) is h:self.handles.pop(i,None)
-                    if r['version']!=version:return
-                    try:status=f.result().status
-                    except Exception:status=6
-                    if status==4:r['nav_status']='arrived'
-                    elif status!=5:self.engine.failed(i,version)
-                h.get_result_async().add_done_callback(done)
-            self.nav_clients[i].send_goal_async(goal).add_done_callback(accepted)
+    def robot_tree(self, i):
+        def node(name, callback):
+            return Leaf(name, lambda: callback(i))
+
+        return sequence('ReactiveSequence', node('Nav2Ready',
+            lambda i: Status.SUCCESS if self.nav_clients[i].server_is_ready() else Status.RUNNING),
+            node('WaitPendingRequest', self.wait_pending),
+            fallback('ReactiveFallback',
+                sequence('Sequence', node('InWorkArea', self.in_work_area),
+                         node('CancelNavigation', self.cancel_navigation),
+                         node('StopAtWorkArea', self.stop_at_work_area)),
+                sequence('Sequence', node('GoalChanged', self.goal_changed),
+                         node('CancelOldGoal', self.cancel_navigation),
+                         node('UpdateNavGoal', self.update_nav_goal)),
+                node('MonitorNavigation', self.monitor_navigation)))
+
+    def wait_pending(self, i):
+        return Status.RUNNING if i in self.sending else Status.SUCCESS
+
+    def in_work_area(self, i):
+        r = self.engine.robots[i]
+        job = self.engine.jobs.get(r['task'], {})
+        if r['role'] == 'work' and job.get('work_zone_radius') is not None and self.engine.in_work_area(r):
+            return Status.SUCCESS
+        if r['nav_status'] == 'work_area':
+            self.versions.pop(i, None)
+        return Status.FAILURE
+
+    def cancel_navigation(self, i):
+        handle = self.handles.get(i)
+        if handle is None:
+            return Status.SUCCESS
+        if i in self.cancel_requested:
+            return Status.RUNNING
+        self.sending.add(i)
+        self.cancel_requested.add(i)
+
+        def cancelled(future):
+            self.sending.discard(i)
+            try:
+                accepted = bool(future.result().goals_canceling)
+            except Exception:
+                accepted = False
+            if not accepted:
+                self.cancel_requested.discard(i)
+
+        handle.cancel_goal_async().add_done_callback(cancelled)
+        return Status.RUNNING
+
+    def stop_at_work_area(self, i):
+        r = self.engine.robots[i]
+        self.versions[i] = r['version']
+        r['nav_status'] = 'work_area'
+        self.stops[i].publish(Twist())
+        return Status.RUNNING
+
+    def goal_changed(self, i):
+        return (Status.SUCCESS if self.versions.get(i) != self.engine.robots[i]['version']
+                else Status.FAILURE)
+
+    def update_nav_goal(self, i):
+        r = self.engine.robots[i]
+        version = r['version']
+        if r['target'] is None:
+            self.versions[i] = version
+            self.stops[i].publish(Twist())
+            return Status.SUCCESS
+        self.versions[i] = version
+        goal=NavigateToPose.Goal();goal.pose.header.frame_id='map'
+        goal.pose.pose.position.x=float(r['target'][0]);goal.pose.pose.position.y=float(r['target'][1])
+        yaw=math.atan2(r['target'][1]-r['xy'][1],r['target'][0]-r['xy'][0])
+        goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
+        self.sending.add(i);self.progress[i]=(self.engine.time,list(r['xy']))
+        def accepted(f):
+            self.sending.discard(i)
+            try:h=f.result()
+            except Exception:self.engine.failed(i,version);return
+            if not h.accepted:self.engine.failed(i,version);return
+            self.handles[i]=h;r['nav_status']='navigating'
+            def done(f):
+                cancelled = i in self.cancel_requested
+                self.cancel_requested.discard(i)
+                if self.handles.get(i) is h:self.handles.pop(i,None)
+                if cancelled or r['version']!=version:return
+                try:status=f.result().status
+                except Exception:status=6
+                if status==4:r['nav_status']='arrived'
+                elif status!=5:self.engine.failed(i,version)
+            h.get_result_async().add_done_callback(done)
+        self.nav_clients[i].send_goal_async(goal).add_done_callback(accepted)
+        return Status.RUNNING
+
+    def monitor_navigation(self, i):
+        r = self.engine.robots[i]
+        version = r['version']
         # Applies ONLY while actually navigating, never gathering/working/charging.
         if r['nav_status']=='navigating' and r['state']=='moving' and i in self.progress:
             since,p=self.progress[i]

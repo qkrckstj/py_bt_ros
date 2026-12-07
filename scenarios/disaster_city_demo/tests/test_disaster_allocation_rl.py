@@ -81,8 +81,10 @@ def test_waiting_team_can_release_and_do_another_task(setup):
     actions=TeamActions(g,cfg);j=m.jobs['0'];j['progress_s']=4.;j['state']='paused'
     for i in range(2):m.assign(i,'work',j['work_positions'][i],'0',i)
     m.pose(0,j['work_positions'][0],0,0)
-    m.advance(1);m.advance(31)
+    m.advance(1)
     release=actions.release_offset
+    assert release not in actions.candidates(m.observe())
+    m.advance(240)
     assert release in actions.candidates(m.observe())
     versions=[m.robots[i]['version'] for i in (0,1)]
     apply_proposals(m,actions.candidates(m.observe())[release])
@@ -197,3 +199,72 @@ def test_baseline_task_type_does_not_change_priority(setup):
     original=scheduler.choose(m.observe())
     m.jobs['0']['kind'],m.jobs['3']['kind']=m.jobs['3']['kind'],m.jobs['0']['kind']
     assert scheduler.choose(m.observe())==original==before
+
+
+def test_delay_can_release_before_any_member_arrives(setup, monkeypatch):
+    cfg, grid, mission = setup
+    cfg.update(enable_team_release=True, team_wait_release_s=5,
+               team_arrival_grace_s=15, team_retry_delay_s=30)
+    job = mission.jobs['0']
+    mission.assign(0, 'work', job['work_positions'][0], '0', 0)
+    mission.pose(0, job['work_positions'][0], 0, .2)
+    mission.advance(.2)
+    assert job['arrived'] == 0 and job['waiting_since'] is not None
+    actions = TeamActions(grid, cfg)
+    monkeypatch.setattr(actions, 'quorum_eta', lambda obs, jid: 20.)
+    assert list(actions.delayed_teams(mission.observe())) == []
+    mission.advance(5.1)
+    assert list(actions.delayed_teams(mission.observe())) == ['0']
+    mission.release_team('0')
+    assert mission.robots[0]['role'] == 'idle'
+    assert job['retry_after_s'] == pytest.approx(mission.time + 30)
+
+
+def test_release_requires_a_feasible_destination_for_freed_robots(setup, monkeypatch):
+    cfg, grid, mission = setup
+    cfg.update(enable_team_release=True, team_wait_release_s=5, team_arrival_grace_s=15)
+    job = mission.jobs['0']
+    job.update(waiting_since=0., progress_s=2.)
+    mission.time = 6.
+    mission.assign(0, 'work', job['work_positions'][0], '0', 0)
+    actions = TeamActions(grid, cfg)
+    monkeypatch.setattr(actions, 'quorum_eta', lambda obs, jid: math.inf)
+    monkeypatch.setattr(grid, 'distance', lambda a, b: 0.)
+    for other in mission.jobs.values():
+        other['eligible_robots'] = []
+    assert actions.delayed_reassignment(mission.observe()) is None
+    mission.jobs['3']['eligible_robots'].append(0)
+    jid, fallback = actions.delayed_reassignment(mission.observe())
+    assert jid == '0' and fallback[0][:2] == (0, 'work')
+    mission.release_team('0')
+    assert job['progress_s'] == 2.
+    scheduler = KnownScheduler(grid, cfg)
+    scheduler.actions = actions
+    proposals = scheduler.decide(mission.observe())
+    assert any(robot == 0 and role == 'work' and jid == '3'
+               for robot, role, target, jid, slot in proposals)
+    apply_proposals(mission, proposals)
+    assert mission.robots[0]['task'] == '3'
+    assert all(not any(p[3] == '0' for p in option)
+               for option in actions.candidates(mission.observe()).values())
+
+
+def test_travelling_quorum_gets_time_for_its_first_arrival(setup, monkeypatch):
+    cfg, grid, mission = setup
+    cfg.update(enable_team_release=True, team_wait_release_s=5,
+               team_arrival_grace_s=15, speed_mps=0.2)
+    actions = TeamActions(grid, cfg)
+    job = mission.jobs['0']
+    for robot, target in enumerate(job['work_positions'][:job['minimum']]):
+        mission.assign(robot, 'work', target, '0', robot)
+    monkeypatch.setattr(grid, 'distance', lambda start, target: 8.)
+    monkeypatch.setattr(actions, 'quorum_eta', lambda obs, jid: 40.)
+
+    mission.advance(.2)
+    assert list(actions.delayed_teams(mission.observe())) == []
+    mission.pose(0, job['work_positions'][0], 0., 0.)
+    mission.advance(6)
+    assert job['arrived'] == 1
+    assert list(actions.delayed_teams(mission.observe())) == []
+    mission.advance(60)
+    assert list(actions.delayed_teams(mission.observe())) == ['0']

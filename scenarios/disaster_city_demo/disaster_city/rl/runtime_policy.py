@@ -19,14 +19,21 @@ class PpoScheduler:
         self.policy_name = 'PPO | learned allocation'
         self.last_action = None
 
-    def decide(self, obs):
+    def prepare(self, obs):
         import numpy as np
         options = self.actions.candidates(obs)
         mask = np.zeros(self.actions.size, dtype=bool)
         mask[list(options)] = True
+        return options, mask
+
+    def select_prepared(self, obs, prepared):
+        options, mask = prepared
         state = encode(obs, self.actions)
         if state.shape != self.model.observation_space.shape:
             raise ValueError('PPO model observation space does not match scenario')
         action, _ = self.model.predict(state, deterministic=True, action_masks=mask)
         self.last_action = int(action)
         return options[self.last_action] + self.actions.safety(obs)
+
+    def decide(self, obs):
+        return self.select_prepared(obs, self.prepare(obs))

@@ -22,7 +22,7 @@ class Baseline:
         available=[r for r in robots if r['id'] not in busy and r['role'] in ('idle','survey') and
                    r['ready'] and r['cooldown']<=obs['time_s']]
         for jid,j in sorted(obs['tasks'].items(),key=lambda p:(p[1]['state']!='paused',-p[1]['progress_s'])):
-            if j['state']=='done':continue
+            if j['state']=='done' or j.get('retry_after_s', 0.) > obs['time_s']:continue
             existing=[r for r in robots if r['role']=='work' and r['task']==jid and r['id'] not in busy]
             missing=max(0,j['minimum']-len(existing))
             if not missing:continue
