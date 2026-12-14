@@ -1,0 +1,2458 @@
+#VRML_SIM R2025a utf8
+# Generated from "resource/work_course/map.yaml"
+# Map frame = Webots x/y; z up. Tan floor = known free; dark floor = unknown.
+# Obstacles are a constant-height extrusion of occupied laser-map cells.
+EXTERNPROTO "../protos/LimoFourDiff.proto"
+WorldInfo {
+  title "LIMO | rescue work stops"
+  coordinateSystem "ENU"
+  basicTimeStep 10
+  contactProperties [ ContactProperties { material1 "wheel" material2 "default"
+    coulombFriction 1 forceDependentSlip 0.01 bounce 0 } ]
+}
+DEF WORK_VIEW Viewpoint {
+  position 0.20 2.97 19.0
+  orientation -0.577350269 0.577350269 0.577350269 2.09439510239
+  near 0.05
+}
+Background { skyColor [ 0.18 0.21 0.25 ] }
+DirectionalLight { direction -0.3 -0.5 -1 intensity 1 ambientIntensity 0.65 }
+DEF MAP_FLOOR Solid {
+  translation 0.23 2.78 -0.05
+  rotation 0 0 1 0
+  name "map floor (dark areas are unknown)"
+  children [ Shape { appearance PBRAppearance { baseColor 0.14 0.20 0.25 roughness 1 metalness 0 }
+    geometry DEF FLOOR_GEOMETRY Box { size 7.1 9.2 0.1 } } ]
+  boundingObject USE FLOOR_GEOMETRY
+}
+Pose { translation -0.695 -0.545 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.35 0.05 0.001 } } ] }
+Pose { translation -0.645 -0.495 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.65 0.05 0.001 } } ] }
+Pose { translation -0.62 -0.445 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1 0.05 0.001 } } ] }
+Pose { translation -0.57 -0.395 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.3 0.05 0.001 } } ] }
+Pose { translation -0.495 -0.345 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.55 0.05 0.001 } } ] }
+Pose { translation -0.395 -0.295 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.75 0.05 0.001 } } ] }
+Pose { translation -0.345 -0.245 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.95 0.05 0.001 } } ] }
+Pose { translation -0.295 -0.195 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.05 0.05 0.001 } } ] }
+Pose { translation -0.245 -0.145 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.25 0.05 0.001 } } ] }
+Pose { translation -0.195 -0.095 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.35 0.05 0.001 } } ] }
+Pose { translation -0.12 -0.045 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.5 0.05 0.001 } } ] }
+Pose { translation -0.045 0.005 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.65 0.05 0.001 } } ] }
+Pose { translation 0.005 0.055 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.85 0.05 0.001 } } ] }
+Pose { translation 0.08 0.105 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3 0.05 0.001 } } ] }
+Pose { translation 0.105 0.155 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.05 0.05 0.001 } } ] }
+Pose { translation 1.705 0.155 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.05 0.05 0.001 } } ] }
+Pose { translation 0.205 0.205 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.25 0.05 0.001 } } ] }
+Pose { translation -0.395 0.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.15 0.05 0.001 } } ] }
+Pose { translation 1.38 0.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.3 0.05 0.001 } } ] }
+Pose { translation -0.42 0.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.1 0.05 0.001 } } ] }
+Pose { translation 1.48 0.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.4 0.05 0.001 } } ] }
+Pose { translation -0.445 0.355 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.05 0.05 0.001 } } ] }
+Pose { translation 1.58 0.355 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.5 0.05 0.001 } } ] }
+Pose { translation 1.655 0.405 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.45 0.05 0.001 } } ] }
+Pose { translation -0.495 0.43 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.05 0.1 0.001 } } ] }
+Pose { translation 1.705 0.455 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.55 0.05 0.001 } } ] }
+Pose { translation -0.52 0.505 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2 0.05 0.001 } } ] }
+Pose { translation 1.73 0.505 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.6 0.05 0.001 } } ] }
+Pose { translation -0.545 0.58 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.05 0.1 0.001 } } ] }
+Pose { translation 1.705 0.58 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.65 0.1 0.001 } } ] }
+Pose { translation -0.595 0.68 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.05 0.1 0.001 } } ] }
+Pose { translation 1.705 0.68 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.75 0.1 0.001 } } ] }
+Pose { translation -0.62 0.78 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.1 0.1 0.001 } } ] }
+Pose { translation 1.68 0.78 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.8 0.1 0.001 } } ] }
+Pose { translation -0.67 0.88 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.1 0.1 0.001 } } ] }
+Pose { translation 1.705 0.88 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.85 0.1 0.001 } } ] }
+Pose { translation 1.655 0.955 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.85 0.05 0.001 } } ] }
+Pose { translation -0.695 1.005 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.15 0.15 0.001 } } ] }
+Pose { translation 1.68 1.055 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.8 0.15 0.001 } } ] }
+Pose { translation 1.655 1.155 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.75 0.05 0.001 } } ] }
+Pose { translation -0.695 1.18 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.25 0.2 0.001 } } ] }
+Pose { translation 1.68 1.23 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.7 0.1 0.001 } } ] }
+Pose { translation 1.68 1.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.6 0.05 0.001 } } ] }
+Pose { translation -0.695 1.33 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.35 0.1 0.001 } } ] }
+Pose { translation 1.705 1.355 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.55 0.05 0.001 } } ] }
+Pose { translation 1.73 1.405 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.5 0.05 0.001 } } ] }
+Pose { translation -0.67 1.43 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.4 0.1 0.001 } } ] }
+Pose { translation 1.73 1.455 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.4 0.05 0.001 } } ] }
+Pose { translation -0.645 1.505 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.45 0.05 0.001 } } ] }
+Pose { translation 1.78 1.505 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.3 0.05 0.001 } } ] }
+Pose { translation -0.62 1.555 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.5 0.05 0.001 } } ] }
+Pose { translation 1.805 1.555 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.25 0.05 0.001 } } ] }
+Pose { translation -0.62 1.605 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.6 0.05 0.001 } } ] }
+Pose { translation 1.83 1.605 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.2 0.05 0.001 } } ] }
+Pose { translation -0.595 1.655 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.65 0.05 0.001 } } ] }
+Pose { translation 1.83 1.655 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.1 0.05 0.001 } } ] }
+Pose { translation -0.57 1.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.7 0.05 0.001 } } ] }
+Pose { translation 1.855 1.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.05 0.05 0.001 } } ] }
+Pose { translation -0.57 1.755 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.8 0.05 0.001 } } ] }
+Pose { translation 1.88 1.755 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1 0.05 0.001 } } ] }
+Pose { translation -0.545 1.805 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.85 0.05 0.001 } } ] }
+Pose { translation -0.52 1.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.9 0.05 0.001 } } ] }
+Pose { translation -0.47 1.905 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3 0.05 0.001 } } ] }
+Pose { translation 1.88 1.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.9 0.15 0.001 } } ] }
+Pose { translation -0.495 1.955 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.05 0.05 0.001 } } ] }
+Pose { translation -0.945 2.005 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.15 0.05 0.001 } } ] }
+Pose { translation 0.63 2.005 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.9 0.05 0.001 } } ] }
+Pose { translation 1.88 1.98 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.8 0.1 0.001 } } ] }
+Pose { translation -0.445 2.055 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.15 0.05 0.001 } } ] }
+Pose { translation -1.02 2.105 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.1 0.05 0.001 } } ] }
+Pose { translation 0.58 2.105 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1 0.05 0.001 } } ] }
+Pose { translation -0.495 2.155 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.15 0.05 0.001 } } ] }
+Pose { translation 1.855 2.105 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.75 0.15 0.001 } } ] }
+Pose { translation -0.995 2.205 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.25 0.05 0.001 } } ] }
+Pose { translation 0.63 2.205 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.9 0.05 0.001 } } ] }
+Pose { translation -0.52 2.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.2 0.05 0.001 } } ] }
+Pose { translation 1.83 2.23 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.8 0.1 0.001 } } ] }
+Pose { translation -0.545 2.33 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.15 0.1 0.001 } } ] }
+Pose { translation 1.805 2.33 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.75 0.1 0.001 } } ] }
+Pose { translation -0.57 2.405 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.2 0.05 0.001 } } ] }
+Pose { translation 1.755 2.43 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.75 0.1 0.001 } } ] }
+Pose { translation -0.595 2.48 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.15 0.1 0.001 } } ] }
+Pose { translation 1.73 2.53 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.8 0.1 0.001 } } ] }
+Pose { translation -0.62 2.58 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.2 0.1 0.001 } } ] }
+Pose { translation 1.705 2.655 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.75 0.15 0.001 } } ] }
+Pose { translation -0.645 2.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.25 0.15 0.001 } } ] }
+Pose { translation 1.73 2.755 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.7 0.05 0.001 } } ] }
+Pose { translation 1.755 2.805 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.65 0.05 0.001 } } ] }
+Pose { translation -0.62 2.83 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.3 0.1 0.001 } } ] }
+Pose { translation 1.78 2.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.6 0.05 0.001 } } ] }
+Pose { translation -0.645 2.905 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.35 0.05 0.001 } } ] }
+Pose { translation 1.805 2.905 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.55 0.05 0.001 } } ] }
+Pose { translation 1.855 2.955 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.45 0.05 0.001 } } ] }
+Pose { translation -0.62 2.98 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.4 0.1 0.001 } } ] }
+Pose { translation 1.905 3.005 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.25 0.05 0.001 } } ] }
+Pose { translation -0.595 3.055 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.45 0.05 0.001 } } ] }
+Pose { translation 1.98 3.055 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.1 0.05 0.001 } } ] }
+Pose { translation -0.57 3.105 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.5 0.05 0.001 } } ] }
+Pose { translation -0.545 3.155 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.55 0.05 0.001 } } ] }
+Pose { translation -0.495 3.205 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.65 0.05 0.001 } } ] }
+Pose { translation -0.445 3.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.75 0.05 0.001 } } ] }
+Pose { translation -0.37 3.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.8 0.05 0.001 } } ] }
+Pose { translation -0.295 3.355 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.95 0.05 0.001 } } ] }
+Pose { translation -0.195 3.405 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 4.05 0.05 0.001 } } ] }
+Pose { translation -0.12 3.48 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 4.2 0.1 0.001 } } ] }
+Pose { translation -0.12 3.555 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 4.1 0.05 0.001 } } ] }
+Pose { translation -1.32 3.605 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.6 0.05 0.001 } } ] }
+Pose { translation 0.73 3.605 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.4 0.05 0.001 } } ] }
+Pose { translation -0.095 3.655 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 4.05 0.05 0.001 } } ] }
+Pose { translation -1.345 3.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.45 0.05 0.001 } } ] }
+Pose { translation 0.655 3.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.45 0.05 0.001 } } ] }
+Pose { translation -1.295 3.755 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.55 0.05 0.001 } } ] }
+Pose { translation 0.705 3.755 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.35 0.05 0.001 } } ] }
+Pose { translation -1.22 3.805 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.6 0.05 0.001 } } ] }
+Pose { translation 0.755 3.805 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.25 0.05 0.001 } } ] }
+Pose { translation -1.22 3.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.5 0.05 0.001 } } ] }
+Pose { translation 0.705 3.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.25 0.05 0.001 } } ] }
+Pose { translation -0.07 3.905 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.8 0.05 0.001 } } ] }
+Pose { translation -0.07 3.98 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.7 0.1 0.001 } } ] }
+Pose { translation -0.045 4.08 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.65 0.1 0.001 } } ] }
+Pose { translation -0.045 4.18 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.55 0.1 0.001 } } ] }
+Pose { translation -0.02 4.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.5 0.05 0.001 } } ] }
+Pose { translation -0.045 4.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.45 0.05 0.001 } } ] }
+Pose { translation -0.02 4.405 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.4 0.15 0.001 } } ] }
+Pose { translation -0.02 4.53 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.3 0.1 0.001 } } ] }
+Pose { translation 0.005 4.605 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.25 0.05 0.001 } } ] }
+Pose { translation -0.02 4.655 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.2 0.05 0.001 } } ] }
+Pose { translation 0.005 4.73 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.15 0.1 0.001 } } ] }
+Pose { translation -0.02 4.805 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.1 0.05 0.001 } } ] }
+Pose { translation 0.005 4.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3.05 0.05 0.001 } } ] }
+Pose { translation -0.02 4.905 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 3 0.05 0.001 } } ] }
+Pose { translation 0.005 4.98 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.95 0.1 0.001 } } ] }
+Pose { translation 0.005 5.08 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.85 0.1 0.001 } } ] }
+Pose { translation 0.005 5.18 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.75 0.1 0.001 } } ] }
+Pose { translation 0.03 5.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.7 0.05 0.001 } } ] }
+Pose { translation 0.005 5.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.65 0.05 0.001 } } ] }
+Pose { translation 0.03 5.38 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.6 0.1 0.001 } } ] }
+Pose { translation 0.03 5.505 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.5 0.15 0.001 } } ] }
+Pose { translation 0.03 5.63 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.4 0.1 0.001 } } ] }
+Pose { translation 0.055 5.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.35 0.05 0.001 } } ] }
+Pose { translation 0.03 5.78 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.3 0.1 0.001 } } ] }
+Pose { translation 0.055 5.855 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.25 0.05 0.001 } } ] }
+Pose { translation 0.03 5.905 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.2 0.05 0.001 } } ] }
+Pose { translation 0.055 5.955 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.15 0.05 0.001 } } ] }
+Pose { translation 0.03 6.005 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.1 0.05 0.001 } } ] }
+Pose { translation 0.055 6.08 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 2.05 0.1 0.001 } } ] }
+Pose { translation 0.055 6.155 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.95 0.05 0.001 } } ] }
+Pose { translation 0.105 6.205 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.85 0.05 0.001 } } ] }
+Pose { translation 0.13 6.255 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.8 0.05 0.001 } } ] }
+Pose { translation 0.205 6.305 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.65 0.05 0.001 } } ] }
+Pose { translation 0.255 6.355 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.45 0.05 0.001 } } ] }
+Pose { translation 0.355 6.405 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.25 0.05 0.001 } } ] }
+Pose { translation 0.405 6.455 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1.15 0.05 0.001 } } ] }
+Pose { translation 0.48 6.505 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 1 0.05 0.001 } } ] }
+Pose { translation 0.53 6.555 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.9 0.05 0.001 } } ] }
+Pose { translation 0.58 6.605 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.7 0.05 0.001 } } ] }
+Pose { translation 0.655 6.655 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.55 0.05 0.001 } } ] }
+Pose { translation 0.73 6.705 0.0005 rotation 0 0 1 0
+  children [ Shape { appearance PBRAppearance { baseColor 0.79 0.79 0.73 roughness 1 metalness 0 }
+    geometry Box { size 0.3 0.05 0.001 } } ] }
+DEF MAP_WALL_0 Solid {
+  translation -0.67 -0.695 0.16
+  rotation 0 0 1 0
+  name "map wall 0"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_0 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_0
+}
+DEF MAP_WALL_1 Solid {
+  translation -0.645 -0.645 0.16
+  rotation 0 0 1 0
+  name "map wall 1"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_1 Box { size 0.75 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_1
+}
+DEF MAP_WALL_2 Solid {
+  translation -0.62 -0.595 0.16
+  rotation 0 0 1 0
+  name "map wall 2"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_2 Box { size 1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_2
+}
+DEF MAP_WALL_3 Solid {
+  translation -1.045 -0.545 0.16
+  rotation 0 0 1 0
+  name "map wall 3"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_3 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_3
+}
+DEF MAP_WALL_4 Solid {
+  translation -0.195 -0.545 0.16
+  rotation 0 0 1 0
+  name "map wall 4"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_4 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_4
+}
+DEF MAP_WALL_5 Solid {
+  translation -1.17 -0.495 0.16
+  rotation 0 0 1 0
+  name "map wall 5"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_5 Box { size 0.3 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_5
+}
+DEF MAP_WALL_6 Solid {
+  translation -0.02 -0.495 0.16
+  rotation 0 0 1 0
+  name "map wall 6"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_6 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_6
+}
+DEF MAP_WALL_7 Solid {
+  translation -1.245 -0.445 0.16
+  rotation 0 0 1 0
+  name "map wall 7"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_7 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_7
+}
+DEF MAP_WALL_8 Solid {
+  translation 0.205 -0.445 0.16
+  rotation 0 0 1 0
+  name "map wall 8"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_8 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_8
+}
+DEF MAP_WALL_9 Solid {
+  translation -1.32 -0.395 0.16
+  rotation 0 0 1 0
+  name "map wall 9"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_9 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_9
+}
+DEF MAP_WALL_10 Solid {
+  translation 0.405 -0.395 0.16
+  rotation 0 0 1 0
+  name "map wall 10"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_10 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_10
+}
+DEF MAP_WALL_11 Solid {
+  translation -1.345 -0.345 0.16
+  rotation 0 0 1 0
+  name "map wall 11"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_11 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_11
+}
+DEF MAP_WALL_12 Solid {
+  translation 0.58 -0.345 0.16
+  rotation 0 0 1 0
+  name "map wall 12"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_12 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_12
+}
+DEF MAP_WALL_13 Solid {
+  translation 0.705 -0.295 0.16
+  rotation 0 0 1 0
+  name "map wall 13"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_13 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_13
+}
+DEF MAP_WALL_14 Solid {
+  translation -1.395 -0.27 0.16
+  rotation 0 0 1 0
+  name "map wall 14"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_14 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_14
+}
+DEF MAP_WALL_15 Solid {
+  translation 0.83 -0.245 0.16
+  rotation 0 0 1 0
+  name "map wall 15"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_15 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_15
+}
+DEF MAP_WALL_16 Solid {
+  translation 0.98 -0.195 0.16
+  rotation 0 0 1 0
+  name "map wall 16"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_16 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_16
+}
+DEF MAP_WALL_17 Solid {
+  translation 1.08 -0.145 0.16
+  rotation 0 0 1 0
+  name "map wall 17"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_17 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_17
+}
+DEF MAP_WALL_18 Solid {
+  translation 1.255 -0.095 0.16
+  rotation 0 0 1 0
+  name "map wall 18"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_18 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_18
+}
+DEF MAP_WALL_19 Solid {
+  translation -1.445 -0.12 0.16
+  rotation 0 0 1 0
+  name "map wall 19"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_19 Box { size 0.15 0.2 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_19
+}
+DEF MAP_WALL_20 Solid {
+  translation 1.43 -0.045 0.16
+  rotation 0 0 1 0
+  name "map wall 20"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_20 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_20
+}
+DEF MAP_WALL_21 Solid {
+  translation 1.605 0.005 0.16
+  rotation 0 0 1 0
+  name "map wall 21"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_21 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_21
+}
+DEF MAP_WALL_22 Solid {
+  translation 1.73 0.055 0.16
+  rotation 0 0 1 0
+  name "map wall 22"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_22 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_22
+}
+DEF MAP_WALL_23 Solid {
+  translation 1.905 0.105 0.16
+  rotation 0 0 1 0
+  name "map wall 23"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_23 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_23
+}
+DEF MAP_WALL_24 Solid {
+  translation -1.495 0.08 0.16
+  rotation 0 0 1 0
+  name "map wall 24"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_24 Box { size 0.15 0.2 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_24
+}
+DEF MAP_WALL_25 Solid {
+  translation 2.055 0.155 0.16
+  rotation 0 0 1 0
+  name "map wall 25"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_25 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_25
+}
+DEF MAP_WALL_26 Solid {
+  translation 2.18 0.205 0.16
+  rotation 0 0 1 0
+  name "map wall 26"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_26 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_26
+}
+DEF MAP_WALL_27 Solid {
+  translation 0.705 0.255 0.16
+  rotation 0 0 1 0
+  name "map wall 27"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_27 Box { size 0.05 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_27
+}
+DEF MAP_WALL_28 Solid {
+  translation 2.305 0.255 0.16
+  rotation 0 0 1 0
+  name "map wall 28"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_28 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_28
+}
+DEF MAP_WALL_29 Solid {
+  translation 0.705 0.305 0.16
+  rotation 0 0 1 0
+  name "map wall 29"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_29 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_29
+}
+DEF MAP_WALL_30 Solid {
+  translation 2.405 0.305 0.16
+  rotation 0 0 1 0
+  name "map wall 30"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_30 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_30
+}
+DEF MAP_WALL_31 Solid {
+  translation -1.545 0.28 0.16
+  rotation 0 0 1 0
+  name "map wall 31"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_31 Box { size 0.15 0.2 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_31
+}
+DEF MAP_WALL_32 Solid {
+  translation 0.705 0.355 0.16
+  rotation 0 0 1 0
+  name "map wall 32"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_32 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_32
+}
+DEF MAP_WALL_33 Solid {
+  translation 2.505 0.355 0.16
+  rotation 0 0 1 0
+  name "map wall 33"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_33 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_33
+}
+DEF MAP_WALL_34 Solid {
+  translation 2.555 0.405 0.16
+  rotation 0 0 1 0
+  name "map wall 34"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_34 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_34
+}
+DEF MAP_WALL_35 Solid {
+  translation -1.595 0.43 0.16
+  rotation 0 0 1 0
+  name "map wall 35"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_35 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_35
+}
+DEF MAP_WALL_36 Solid {
+  translation 0.73 0.43 0.16
+  rotation 0 0 1 0
+  name "map wall 36"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_36 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_36
+}
+DEF MAP_WALL_37 Solid {
+  translation 2.605 0.455 0.16
+  rotation 0 0 1 0
+  name "map wall 37"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_37 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_37
+}
+DEF MAP_WALL_38 Solid {
+  translation -1.62 0.505 0.16
+  rotation 0 0 1 0
+  name "map wall 38"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_38 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_38
+}
+DEF MAP_WALL_39 Solid {
+  translation 0.705 0.505 0.16
+  rotation 0 0 1 0
+  name "map wall 39"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_39 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_39
+}
+DEF MAP_WALL_40 Solid {
+  translation 2.63 0.505 0.16
+  rotation 0 0 1 0
+  name "map wall 40"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_40 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_40
+}
+DEF MAP_WALL_41 Solid {
+  translation -1.645 0.555 0.16
+  rotation 0 0 1 0
+  name "map wall 41"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_41 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_41
+}
+DEF MAP_WALL_42 Solid {
+  translation 2.655 0.555 0.16
+  rotation 0 0 1 0
+  name "map wall 42"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_42 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_42
+}
+DEF MAP_WALL_43 Solid {
+  translation -1.67 0.605 0.16
+  rotation 0 0 1 0
+  name "map wall 43"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_43 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_43
+}
+DEF MAP_WALL_44 Solid {
+  translation 0.68 0.58 0.16
+  rotation 0 0 1 0
+  name "map wall 44"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_44 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_44
+}
+DEF MAP_WALL_45 Solid {
+  translation -1.695 0.655 0.16
+  rotation 0 0 1 0
+  name "map wall 45"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_45 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_45
+}
+DEF MAP_WALL_46 Solid {
+  translation 2.68 0.63 0.16
+  rotation 0 0 1 0
+  name "map wall 46"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_46 Box { size 0.2 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_46
+}
+DEF MAP_WALL_47 Solid {
+  translation -1.72 0.705 0.16
+  rotation 0 0 1 0
+  name "map wall 47"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_47 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_47
+}
+DEF MAP_WALL_48 Solid {
+  translation 0.63 0.68 0.16
+  rotation 0 0 1 0
+  name "map wall 48"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_48 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_48
+}
+DEF MAP_WALL_49 Solid {
+  translation -1.745 0.755 0.16
+  rotation 0 0 1 0
+  name "map wall 49"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_49 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_49
+}
+DEF MAP_WALL_50 Solid {
+  translation 0.605 0.78 0.16
+  rotation 0 0 1 0
+  name "map wall 50"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_50 Box { size 0.35 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_50
+}
+DEF MAP_WALL_51 Solid {
+  translation -1.795 0.83 0.16
+  rotation 0 0 1 0
+  name "map wall 51"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_51 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_51
+}
+DEF MAP_WALL_52 Solid {
+  translation 0.58 0.88 0.16
+  rotation 0 0 1 0
+  name "map wall 52"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_52 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_52
+}
+DEF MAP_WALL_53 Solid {
+  translation 0.555 0.955 0.16
+  rotation 0 0 1 0
+  name "map wall 53"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_53 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_53
+}
+DEF MAP_WALL_54 Solid {
+  translation -1.845 0.955 0.16
+  rotation 0 0 1 0
+  name "map wall 54"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_54 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_54
+}
+DEF MAP_WALL_55 Solid {
+  translation 0.58 1.03 0.16
+  rotation 0 0 1 0
+  name "map wall 55"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_55 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_55
+}
+DEF MAP_WALL_56 Solid {
+  translation 2.705 0.88 0.16
+  rotation 0 0 1 0
+  name "map wall 56"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_56 Box { size 0.15 0.4 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_56
+}
+DEF MAP_WALL_57 Solid {
+  translation -1.895 1.08 0.16
+  rotation 0 0 1 0
+  name "map wall 57"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_57 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_57
+}
+DEF MAP_WALL_58 Solid {
+  translation 0.605 1.13 0.16
+  rotation 0 0 1 0
+  name "map wall 58"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_58 Box { size 0.35 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_58
+}
+DEF MAP_WALL_59 Solid {
+  translation 2.655 1.155 0.16
+  rotation 0 0 1 0
+  name "map wall 59"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_59 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_59
+}
+DEF MAP_WALL_60 Solid {
+  translation -1.92 1.205 0.16
+  rotation 0 0 1 0
+  name "map wall 60"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_60 Box { size 0.1 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_60
+}
+DEF MAP_WALL_61 Solid {
+  translation 0.63 1.23 0.16
+  rotation 0 0 1 0
+  name "map wall 61"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_61 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_61
+}
+DEF MAP_WALL_62 Solid {
+  translation 2.63 1.255 0.16
+  rotation 0 0 1 0
+  name "map wall 62"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_62 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_62
+}
+DEF MAP_WALL_63 Solid {
+  translation 0.68 1.305 0.16
+  rotation 0 0 1 0
+  name "map wall 63"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_63 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_63
+}
+DEF MAP_WALL_64 Solid {
+  translation 0.705 1.355 0.16
+  rotation 0 0 1 0
+  name "map wall 64"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_64 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_64
+}
+DEF MAP_WALL_65 Solid {
+  translation 2.605 1.33 0.16
+  rotation 0 0 1 0
+  name "map wall 65"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_65 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_65
+}
+DEF MAP_WALL_66 Solid {
+  translation -1.945 1.355 0.16
+  rotation 0 0 1 0
+  name "map wall 66"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_66 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_66
+}
+DEF MAP_WALL_67 Solid {
+  translation 0.755 1.405 0.16
+  rotation 0 0 1 0
+  name "map wall 67"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_67 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_67
+}
+DEF MAP_WALL_68 Solid {
+  translation 2.58 1.405 0.16
+  rotation 0 0 1 0
+  name "map wall 68"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_68 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_68
+}
+DEF MAP_WALL_69 Solid {
+  translation -1.97 1.455 0.16
+  rotation 0 0 1 0
+  name "map wall 69"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_69 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_69
+}
+DEF MAP_WALL_70 Solid {
+  translation 0.78 1.455 0.16
+  rotation 0 0 1 0
+  name "map wall 70"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_70 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_70
+}
+DEF MAP_WALL_71 Solid {
+  translation -1.995 1.505 0.16
+  rotation 0 0 1 0
+  name "map wall 71"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_71 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_71
+}
+DEF MAP_WALL_72 Solid {
+  translation 0.855 1.505 0.16
+  rotation 0 0 1 0
+  name "map wall 72"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_72 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_72
+}
+DEF MAP_WALL_73 Solid {
+  translation 2.555 1.48 0.16
+  rotation 0 0 1 0
+  name "map wall 73"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_73 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_73
+}
+DEF MAP_WALL_74 Solid {
+  translation -2.095 1.555 0.16
+  rotation 0 0 1 0
+  name "map wall 74"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_74 Box { size 0.05 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_74
+}
+DEF MAP_WALL_75 Solid {
+  translation -1.97 1.555 0.16
+  rotation 0 0 1 0
+  name "map wall 75"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_75 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_75
+}
+DEF MAP_WALL_76 Solid {
+  translation 0.905 1.555 0.16
+  rotation 0 0 1 0
+  name "map wall 76"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_76 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_76
+}
+DEF MAP_WALL_77 Solid {
+  translation 2.53 1.555 0.16
+  rotation 0 0 1 0
+  name "map wall 77"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_77 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_77
+}
+DEF MAP_WALL_78 Solid {
+  translation 0.955 1.605 0.16
+  rotation 0 0 1 0
+  name "map wall 78"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_78 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_78
+}
+DEF MAP_WALL_79 Solid {
+  translation -2.02 1.63 0.16
+  rotation 0 0 1 0
+  name "map wall 79"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_79 Box { size 0.2 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_79
+}
+DEF MAP_WALL_80 Solid {
+  translation 1.005 1.655 0.16
+  rotation 0 0 1 0
+  name "map wall 80"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_80 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_80
+}
+DEF MAP_WALL_81 Solid {
+  translation 2.505 1.63 0.16
+  rotation 0 0 1 0
+  name "map wall 81"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_81 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_81
+}
+DEF MAP_WALL_82 Solid {
+  translation 1.055 1.705 0.16
+  rotation 0 0 1 0
+  name "map wall 82"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_82 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_82
+}
+DEF MAP_WALL_83 Solid {
+  translation 2.48 1.705 0.16
+  rotation 0 0 1 0
+  name "map wall 83"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_83 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_83
+}
+DEF MAP_WALL_84 Solid {
+  translation -2.07 1.73 0.16
+  rotation 0 0 1 0
+  name "map wall 84"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_84 Box { size 0.2 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_84
+}
+DEF MAP_WALL_85 Solid {
+  translation 1.105 1.755 0.16
+  rotation 0 0 1 0
+  name "map wall 85"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_85 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_85
+}
+DEF MAP_WALL_86 Solid {
+  translation -2.045 1.805 0.16
+  rotation 0 0 1 0
+  name "map wall 86"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_86 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_86
+}
+DEF MAP_WALL_87 Solid {
+  translation 1.155 1.805 0.16
+  rotation 0 0 1 0
+  name "map wall 87"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_87 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_87
+}
+DEF MAP_WALL_88 Solid {
+  translation 2.455 1.78 0.16
+  rotation 0 0 1 0
+  name "map wall 88"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_88 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_88
+}
+DEF MAP_WALL_89 Solid {
+  translation 1.18 1.855 0.16
+  rotation 0 0 1 0
+  name "map wall 89"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_89 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_89
+}
+DEF MAP_WALL_90 Solid {
+  translation -2.07 1.88 0.16
+  rotation 0 0 1 0
+  name "map wall 90"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_90 Box { size 0.1 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_90
+}
+DEF MAP_WALL_91 Solid {
+  translation 1.23 1.905 0.16
+  rotation 0 0 1 0
+  name "map wall 91"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_91 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_91
+}
+DEF MAP_WALL_92 Solid {
+  translation 1.255 1.955 0.16
+  rotation 0 0 1 0
+  name "map wall 92"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_92 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_92
+}
+DEF MAP_WALL_93 Solid {
+  translation 2.405 1.905 0.16
+  rotation 0 0 1 0
+  name "map wall 93"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_93 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_93
+}
+DEF MAP_WALL_94 Solid {
+  translation -2.095 1.98 0.16
+  rotation 0 0 1 0
+  name "map wall 94"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_94 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_94
+}
+DEF MAP_WALL_95 Solid {
+  translation 1.28 2.005 0.16
+  rotation 0 0 1 0
+  name "map wall 95"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_95 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_95
+}
+DEF MAP_WALL_96 Solid {
+  translation -2.12 2.055 0.16
+  rotation 0 0 1 0
+  name "map wall 96"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_96 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_96
+}
+DEF MAP_WALL_97 Solid {
+  translation 1.305 2.055 0.16
+  rotation 0 0 1 0
+  name "map wall 97"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_97 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_97
+}
+DEF MAP_WALL_98 Solid {
+  translation 2.355 2.03 0.16
+  rotation 0 0 1 0
+  name "map wall 98"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_98 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_98
+}
+DEF MAP_WALL_99 Solid {
+  translation 2.38 2.105 0.16
+  rotation 0 0 1 0
+  name "map wall 99"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_99 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_99
+}
+DEF MAP_WALL_100 Solid {
+  translation -2.145 2.13 0.16
+  rotation 0 0 1 0
+  name "map wall 100"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_100 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_100
+}
+DEF MAP_WALL_101 Solid {
+  translation 1.28 2.13 0.16
+  rotation 0 0 1 0
+  name "map wall 101"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_101 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_101
+}
+DEF MAP_WALL_102 Solid {
+  translation -2.17 2.205 0.16
+  rotation 0 0 1 0
+  name "map wall 102"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_102 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_102
+}
+DEF MAP_WALL_103 Solid {
+  translation 1.255 2.23 0.16
+  rotation 0 0 1 0
+  name "map wall 103"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_103 Box { size 0.35 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_103
+}
+DEF MAP_WALL_104 Solid {
+  translation -2.195 2.28 0.16
+  rotation 0 0 1 0
+  name "map wall 104"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_104 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_104
+}
+DEF MAP_WALL_105 Solid {
+  translation 2.305 2.23 0.16
+  rotation 0 0 1 0
+  name "map wall 105"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_105 Box { size 0.15 0.2 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_105
+}
+DEF MAP_WALL_106 Solid {
+  translation -2.22 2.355 0.16
+  rotation 0 0 1 0
+  name "map wall 106"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_106 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_106
+}
+DEF MAP_WALL_107 Solid {
+  translation 1.23 2.33 0.16
+  rotation 0 0 1 0
+  name "map wall 107"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_107 Box { size 0.4 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_107
+}
+DEF MAP_WALL_108 Solid {
+  translation 2.28 2.355 0.16
+  rotation 0 0 1 0
+  name "map wall 108"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_108 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_108
+}
+DEF MAP_WALL_109 Solid {
+  translation 1.205 2.405 0.16
+  rotation 0 0 1 0
+  name "map wall 109"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_109 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_109
+}
+DEF MAP_WALL_110 Solid {
+  translation 2.255 2.405 0.16
+  rotation 0 0 1 0
+  name "map wall 110"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_110 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_110
+}
+DEF MAP_WALL_111 Solid {
+  translation -2.245 2.43 0.16
+  rotation 0 0 1 0
+  name "map wall 111"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_111 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_111
+}
+DEF MAP_WALL_112 Solid {
+  translation 1.18 2.455 0.16
+  rotation 0 0 1 0
+  name "map wall 112"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_112 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_112
+}
+DEF MAP_WALL_113 Solid {
+  translation -2.295 2.53 0.16
+  rotation 0 0 1 0
+  name "map wall 113"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_113 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_113
+}
+DEF MAP_WALL_114 Solid {
+  translation 2.23 2.505 0.16
+  rotation 0 0 1 0
+  name "map wall 114"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_114 Box { size 0.2 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_114
+}
+DEF MAP_WALL_115 Solid {
+  translation -2.32 2.605 0.16
+  rotation 0 0 1 0
+  name "map wall 115"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_115 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_115
+}
+DEF MAP_WALL_116 Solid {
+  translation 2.205 2.605 0.16
+  rotation 0 0 1 0
+  name "map wall 116"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_116 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_116
+}
+DEF MAP_WALL_117 Solid {
+  translation 1.155 2.605 0.16
+  rotation 0 0 1 0
+  name "map wall 117"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_117 Box { size 0.35 0.25 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_117
+}
+DEF MAP_WALL_118 Solid {
+  translation -2.345 2.705 0.16
+  rotation 0 0 1 0
+  name "map wall 118"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_118 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_118
+}
+DEF MAP_WALL_119 Solid {
+  translation 1.18 2.755 0.16
+  rotation 0 0 1 0
+  name "map wall 119"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_119 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_119
+}
+DEF MAP_WALL_120 Solid {
+  translation 2.18 2.705 0.16
+  rotation 0 0 1 0
+  name "map wall 120"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_120 Box { size 0.2 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_120
+}
+DEF MAP_WALL_121 Solid {
+  translation -2.37 2.805 0.16
+  rotation 0 0 1 0
+  name "map wall 121"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_121 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_121
+}
+DEF MAP_WALL_122 Solid {
+  translation 1.23 2.805 0.16
+  rotation 0 0 1 0
+  name "map wall 122"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_122 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_122
+}
+DEF MAP_WALL_123 Solid {
+  translation 1.255 2.855 0.16
+  rotation 0 0 1 0
+  name "map wall 123"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_123 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_123
+}
+DEF MAP_WALL_124 Solid {
+  translation 1.28 2.905 0.16
+  rotation 0 0 1 0
+  name "map wall 124"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_124 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_124
+}
+DEF MAP_WALL_125 Solid {
+  translation 1.355 2.955 0.16
+  rotation 0 0 1 0
+  name "map wall 125"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_125 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_125
+}
+DEF MAP_WALL_126 Solid {
+  translation 1.43 3.005 0.16
+  rotation 0 0 1 0
+  name "map wall 126"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_126 Box { size 0.7 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_126
+}
+DEF MAP_WALL_127 Solid {
+  translation 1.53 3.055 0.16
+  rotation 0 0 1 0
+  name "map wall 127"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_127 Box { size 0.8 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_127
+}
+DEF MAP_WALL_128 Solid {
+  translation 2.155 2.93 0.16
+  rotation 0 0 1 0
+  name "map wall 128"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_128 Box { size 0.15 0.3 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_128
+}
+DEF MAP_WALL_129 Solid {
+  translation 1.68 3.105 0.16
+  rotation 0 0 1 0
+  name "map wall 129"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_129 Box { size 1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_129
+}
+DEF MAP_WALL_130 Solid {
+  translation 1.705 3.155 0.16
+  rotation 0 0 1 0
+  name "map wall 130"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_130 Box { size 0.95 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_130
+}
+DEF MAP_WALL_131 Solid {
+  translation -2.395 3.03 0.16
+  rotation 0 0 1 0
+  name "map wall 131"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_131 Box { size 0.15 0.4 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_131
+}
+DEF MAP_WALL_132 Solid {
+  translation 1.755 3.205 0.16
+  rotation 0 0 1 0
+  name "map wall 132"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_132 Box { size 0.85 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_132
+}
+DEF MAP_WALL_133 Solid {
+  translation -2.37 3.255 0.16
+  rotation 0 0 1 0
+  name "map wall 133"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_133 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_133
+}
+DEF MAP_WALL_134 Solid {
+  translation 1.705 3.255 0.16
+  rotation 0 0 1 0
+  name "map wall 134"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_134 Box { size 0.55 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_134
+}
+DEF MAP_WALL_135 Solid {
+  translation 2.105 3.255 0.16
+  rotation 0 0 1 0
+  name "map wall 135"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_135 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_135
+}
+DEF MAP_WALL_136 Solid {
+  translation 1.83 3.305 0.16
+  rotation 0 0 1 0
+  name "map wall 136"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_136 Box { size 0.6 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_136
+}
+DEF MAP_WALL_137 Solid {
+  translation 1.905 3.355 0.16
+  rotation 0 0 1 0
+  name "map wall 137"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_137 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_137
+}
+DEF MAP_WALL_138 Solid {
+  translation -2.345 3.355 0.16
+  rotation 0 0 1 0
+  name "map wall 138"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_138 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_138
+}
+DEF MAP_WALL_139 Solid {
+  translation 1.98 3.405 0.16
+  rotation 0 0 1 0
+  name "map wall 139"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_139 Box { size 0.3 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_139
+}
+DEF MAP_WALL_140 Solid {
+  translation -2.295 3.48 0.16
+  rotation 0 0 1 0
+  name "map wall 140"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_140 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_140
+}
+DEF MAP_WALL_141 Solid {
+  translation 2.055 3.48 0.16
+  rotation 0 0 1 0
+  name "map wall 141"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_141 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_141
+}
+DEF MAP_WALL_142 Solid {
+  translation 2.155 3.555 0.16
+  rotation 0 0 1 0
+  name "map wall 142"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_142 Box { size 0.05 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_142
+}
+DEF MAP_WALL_143 Solid {
+  translation -2.245 3.58 0.16
+  rotation 0 0 1 0
+  name "map wall 143"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_143 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_143
+}
+DEF MAP_WALL_144 Solid {
+  translation 2.005 3.58 0.16
+  rotation 0 0 1 0
+  name "map wall 144"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_144 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_144
+}
+DEF MAP_WALL_145 Solid {
+  translation -2.22 3.655 0.16
+  rotation 0 0 1 0
+  name "map wall 145"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_145 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_145
+}
+DEF MAP_WALL_146 Solid {
+  translation 2.055 3.655 0.16
+  rotation 0 0 1 0
+  name "map wall 146"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_146 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_146
+}
+DEF MAP_WALL_147 Solid {
+  translation -2.195 3.705 0.16
+  rotation 0 0 1 0
+  name "map wall 147"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_147 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_147
+}
+DEF MAP_WALL_148 Solid {
+  translation 1.98 3.705 0.16
+  rotation 0 0 1 0
+  name "map wall 148"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_148 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_148
+}
+DEF MAP_WALL_149 Solid {
+  translation -2.145 3.755 0.16
+  rotation 0 0 1 0
+  name "map wall 149"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_149 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_149
+}
+DEF MAP_WALL_150 Solid {
+  translation -2.12 3.805 0.16
+  rotation 0 0 1 0
+  name "map wall 150"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_150 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_150
+}
+DEF MAP_WALL_151 Solid {
+  translation 1.955 3.78 0.16
+  rotation 0 0 1 0
+  name "map wall 151"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_151 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_151
+}
+DEF MAP_WALL_152 Solid {
+  translation -2.095 3.855 0.16
+  rotation 0 0 1 0
+  name "map wall 152"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_152 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_152
+}
+DEF MAP_WALL_153 Solid {
+  translation -2.07 3.905 0.16
+  rotation 0 0 1 0
+  name "map wall 153"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_153 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_153
+}
+DEF MAP_WALL_154 Solid {
+  translation 1.93 3.88 0.16
+  rotation 0 0 1 0
+  name "map wall 154"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_154 Box { size 0.2 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_154
+}
+DEF MAP_WALL_155 Solid {
+  translation 1.905 3.955 0.16
+  rotation 0 0 1 0
+  name "map wall 155"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_155 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_155
+}
+DEF MAP_WALL_156 Solid {
+  translation -2.02 3.98 0.16
+  rotation 0 0 1 0
+  name "map wall 156"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_156 Box { size 0.2 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_156
+}
+DEF MAP_WALL_157 Solid {
+  translation 1.88 4.005 0.16
+  rotation 0 0 1 0
+  name "map wall 157"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_157 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_157
+}
+DEF MAP_WALL_158 Solid {
+  translation -1.97 4.055 0.16
+  rotation 0 0 1 0
+  name "map wall 158"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_158 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_158
+}
+DEF MAP_WALL_159 Solid {
+  translation -1.945 4.105 0.16
+  rotation 0 0 1 0
+  name "map wall 159"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_159 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_159
+}
+DEF MAP_WALL_160 Solid {
+  translation 1.855 4.08 0.16
+  rotation 0 0 1 0
+  name "map wall 160"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_160 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_160
+}
+DEF MAP_WALL_161 Solid {
+  translation -1.92 4.155 0.16
+  rotation 0 0 1 0
+  name "map wall 161"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_161 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_161
+}
+DEF MAP_WALL_162 Solid {
+  translation -1.895 4.205 0.16
+  rotation 0 0 1 0
+  name "map wall 162"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_162 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_162
+}
+DEF MAP_WALL_163 Solid {
+  translation -1.87 4.255 0.16
+  rotation 0 0 1 0
+  name "map wall 163"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_163 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_163
+}
+DEF MAP_WALL_164 Solid {
+  translation 1.805 4.205 0.16
+  rotation 0 0 1 0
+  name "map wall 164"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_164 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_164
+}
+DEF MAP_WALL_165 Solid {
+  translation 1.78 4.305 0.16
+  rotation 0 0 1 0
+  name "map wall 165"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_165 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_165
+}
+DEF MAP_WALL_166 Solid {
+  translation -1.845 4.33 0.16
+  rotation 0 0 1 0
+  name "map wall 166"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_166 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_166
+}
+DEF MAP_WALL_167 Solid {
+  translation -1.82 4.405 0.16
+  rotation 0 0 1 0
+  name "map wall 167"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_167 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_167
+}
+DEF MAP_WALL_168 Solid {
+  translation 1.755 4.38 0.16
+  rotation 0 0 1 0
+  name "map wall 168"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_168 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_168
+}
+DEF MAP_WALL_169 Solid {
+  translation -1.795 4.455 0.16
+  rotation 0 0 1 0
+  name "map wall 169"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_169 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_169
+}
+DEF MAP_WALL_170 Solid {
+  translation 1.73 4.455 0.16
+  rotation 0 0 1 0
+  name "map wall 170"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_170 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_170
+}
+DEF MAP_WALL_171 Solid {
+  translation -1.77 4.505 0.16
+  rotation 0 0 1 0
+  name "map wall 171"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_171 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_171
+}
+DEF MAP_WALL_172 Solid {
+  translation -1.745 4.58 0.16
+  rotation 0 0 1 0
+  name "map wall 172"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_172 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_172
+}
+DEF MAP_WALL_173 Solid {
+  translation 1.705 4.555 0.16
+  rotation 0 0 1 0
+  name "map wall 173"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_173 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_173
+}
+DEF MAP_WALL_174 Solid {
+  translation 1.68 4.655 0.16
+  rotation 0 0 1 0
+  name "map wall 174"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_174 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_174
+}
+DEF MAP_WALL_175 Solid {
+  translation -1.695 4.68 0.16
+  rotation 0 0 1 0
+  name "map wall 175"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_175 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_175
+}
+DEF MAP_WALL_176 Solid {
+  translation -1.67 4.755 0.16
+  rotation 0 0 1 0
+  name "map wall 176"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_176 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_176
+}
+DEF MAP_WALL_177 Solid {
+  translation 1.655 4.73 0.16
+  rotation 0 0 1 0
+  name "map wall 177"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_177 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_177
+}
+DEF MAP_WALL_178 Solid {
+  translation -1.645 4.805 0.16
+  rotation 0 0 1 0
+  name "map wall 178"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_178 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_178
+}
+DEF MAP_WALL_179 Solid {
+  translation 1.63 4.805 0.16
+  rotation 0 0 1 0
+  name "map wall 179"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_179 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_179
+}
+DEF MAP_WALL_180 Solid {
+  translation -1.62 4.855 0.16
+  rotation 0 0 1 0
+  name "map wall 180"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_180 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_180
+}
+DEF MAP_WALL_181 Solid {
+  translation -1.595 4.905 0.16
+  rotation 0 0 1 0
+  name "map wall 181"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_181 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_181
+}
+DEF MAP_WALL_182 Solid {
+  translation 1.605 4.88 0.16
+  rotation 0 0 1 0
+  name "map wall 182"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_182 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_182
+}
+DEF MAP_WALL_183 Solid {
+  translation -1.57 4.955 0.16
+  rotation 0 0 1 0
+  name "map wall 183"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_183 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_183
+}
+DEF MAP_WALL_184 Solid {
+  translation 1.555 4.98 0.16
+  rotation 0 0 1 0
+  name "map wall 184"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_184 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_184
+}
+DEF MAP_WALL_185 Solid {
+  translation -1.545 5.03 0.16
+  rotation 0 0 1 0
+  name "map wall 185"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_185 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_185
+}
+DEF MAP_WALL_186 Solid {
+  translation 1.53 5.055 0.16
+  rotation 0 0 1 0
+  name "map wall 186"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_186 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_186
+}
+DEF MAP_WALL_187 Solid {
+  translation -1.495 5.105 0.16
+  rotation 0 0 1 0
+  name "map wall 187"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_187 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_187
+}
+DEF MAP_WALL_188 Solid {
+  translation -1.47 5.155 0.16
+  rotation 0 0 1 0
+  name "map wall 188"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_188 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_188
+}
+DEF MAP_WALL_189 Solid {
+  translation 1.505 5.13 0.16
+  rotation 0 0 1 0
+  name "map wall 189"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_189 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_189
+}
+DEF MAP_WALL_190 Solid {
+  translation -1.445 5.205 0.16
+  rotation 0 0 1 0
+  name "map wall 190"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_190 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_190
+}
+DEF MAP_WALL_191 Solid {
+  translation -1.42 5.255 0.16
+  rotation 0 0 1 0
+  name "map wall 191"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_191 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_191
+}
+DEF MAP_WALL_192 Solid {
+  translation -1.395 5.305 0.16
+  rotation 0 0 1 0
+  name "map wall 192"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_192 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_192
+}
+DEF MAP_WALL_193 Solid {
+  translation 1.455 5.255 0.16
+  rotation 0 0 1 0
+  name "map wall 193"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_193 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_193
+}
+DEF MAP_WALL_194 Solid {
+  translation -1.345 5.38 0.16
+  rotation 0 0 1 0
+  name "map wall 194"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_194 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_194
+}
+DEF MAP_WALL_195 Solid {
+  translation 1.405 5.405 0.16
+  rotation 0 0 1 0
+  name "map wall 195"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_195 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_195
+}
+DEF MAP_WALL_196 Solid {
+  translation -1.295 5.48 0.16
+  rotation 0 0 1 0
+  name "map wall 196"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_196 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_196
+}
+DEF MAP_WALL_197 Solid {
+  translation -1.27 5.555 0.16
+  rotation 0 0 1 0
+  name "map wall 197"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_197 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_197
+}
+DEF MAP_WALL_198 Solid {
+  translation 1.355 5.53 0.16
+  rotation 0 0 1 0
+  name "map wall 198"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_198 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_198
+}
+DEF MAP_WALL_199 Solid {
+  translation 1.33 5.605 0.16
+  rotation 0 0 1 0
+  name "map wall 199"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_199 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_199
+}
+DEF MAP_WALL_200 Solid {
+  translation -1.245 5.63 0.16
+  rotation 0 0 1 0
+  name "map wall 200"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_200 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_200
+}
+DEF MAP_WALL_201 Solid {
+  translation 1.305 5.68 0.16
+  rotation 0 0 1 0
+  name "map wall 201"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_201 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_201
+}
+DEF MAP_WALL_202 Solid {
+  translation 1.28 5.755 0.16
+  rotation 0 0 1 0
+  name "map wall 202"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_202 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_202
+}
+DEF MAP_WALL_203 Solid {
+  translation -1.195 5.755 0.16
+  rotation 0 0 1 0
+  name "map wall 203"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_203 Box { size 0.15 0.15 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_203
+}
+DEF MAP_WALL_204 Solid {
+  translation -1.17 5.855 0.16
+  rotation 0 0 1 0
+  name "map wall 204"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_204 Box { size 0.1 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_204
+}
+DEF MAP_WALL_205 Solid {
+  translation 1.255 5.83 0.16
+  rotation 0 0 1 0
+  name "map wall 205"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_205 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_205
+}
+DEF MAP_WALL_206 Solid {
+  translation 1.23 5.905 0.16
+  rotation 0 0 1 0
+  name "map wall 206"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_206 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_206
+}
+DEF MAP_WALL_207 Solid {
+  translation -1.145 5.93 0.16
+  rotation 0 0 1 0
+  name "map wall 207"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_207 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_207
+}
+DEF MAP_WALL_208 Solid {
+  translation 1.205 5.98 0.16
+  rotation 0 0 1 0
+  name "map wall 208"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_208 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_208
+}
+DEF MAP_WALL_209 Solid {
+  translation -1.095 6.03 0.16
+  rotation 0 0 1 0
+  name "map wall 209"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_209 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_209
+}
+DEF MAP_WALL_210 Solid {
+  translation 1.18 6.055 0.16
+  rotation 0 0 1 0
+  name "map wall 210"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_210 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_210
+}
+DEF MAP_WALL_211 Solid {
+  translation -1.045 6.105 0.16
+  rotation 0 0 1 0
+  name "map wall 211"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_211 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_211
+}
+DEF MAP_WALL_212 Solid {
+  translation -0.995 6.155 0.16
+  rotation 0 0 1 0
+  name "map wall 212"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_212 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_212
+}
+DEF MAP_WALL_213 Solid {
+  translation 1.155 6.13 0.16
+  rotation 0 0 1 0
+  name "map wall 213"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_213 Box { size 0.15 0.1 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_213
+}
+DEF MAP_WALL_214 Solid {
+  translation -0.97 6.205 0.16
+  rotation 0 0 1 0
+  name "map wall 214"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_214 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_214
+}
+DEF MAP_WALL_215 Solid {
+  translation -0.92 6.255 0.16
+  rotation 0 0 1 0
+  name "map wall 215"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_215 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_215
+}
+DEF MAP_WALL_216 Solid {
+  translation -0.845 6.305 0.16
+  rotation 0 0 1 0
+  name "map wall 216"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_216 Box { size 0.25 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_216
+}
+DEF MAP_WALL_217 Solid {
+  translation -0.745 6.355 0.16
+  rotation 0 0 1 0
+  name "map wall 217"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_217 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_217
+}
+DEF MAP_WALL_218 Solid {
+  translation 1.105 6.28 0.16
+  rotation 0 0 1 0
+  name "map wall 218"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_218 Box { size 0.15 0.2 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_218
+}
+DEF MAP_WALL_219 Solid {
+  translation -0.57 6.405 0.16
+  rotation 0 0 1 0
+  name "map wall 219"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_219 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_219
+}
+DEF MAP_WALL_220 Solid {
+  translation 1.08 6.405 0.16
+  rotation 0 0 1 0
+  name "map wall 220"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_220 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_220
+}
+DEF MAP_WALL_221 Solid {
+  translation -0.47 6.455 0.16
+  rotation 0 0 1 0
+  name "map wall 221"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_221 Box { size 0.5 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_221
+}
+DEF MAP_WALL_222 Solid {
+  translation 1.055 6.455 0.16
+  rotation 0 0 1 0
+  name "map wall 222"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_222 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_222
+}
+DEF MAP_WALL_223 Solid {
+  translation -0.495 6.505 0.16
+  rotation 0 0 1 0
+  name "map wall 223"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_223 Box { size 0.05 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_223
+}
+DEF MAP_WALL_224 Solid {
+  translation -0.245 6.505 0.16
+  rotation 0 0 1 0
+  name "map wall 224"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_224 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_224
+}
+DEF MAP_WALL_225 Solid {
+  translation 1.08 6.505 0.16
+  rotation 0 0 1 0
+  name "map wall 225"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_225 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_225
+}
+DEF MAP_WALL_226 Solid {
+  translation -0.145 6.555 0.16
+  rotation 0 0 1 0
+  name "map wall 226"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_226 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_226
+}
+DEF MAP_WALL_227 Solid {
+  translation 1.055 6.555 0.16
+  rotation 0 0 1 0
+  name "map wall 227"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_227 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_227
+}
+DEF MAP_WALL_228 Solid {
+  translation -0.02 6.605 0.16
+  rotation 0 0 1 0
+  name "map wall 228"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_228 Box { size 0.4 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_228
+}
+DEF MAP_WALL_229 Solid {
+  translation 1.03 6.605 0.16
+  rotation 0 0 1 0
+  name "map wall 229"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_229 Box { size 0.2 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_229
+}
+DEF MAP_WALL_230 Solid {
+  translation 0.105 6.655 0.16
+  rotation 0 0 1 0
+  name "map wall 230"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_230 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_230
+}
+DEF MAP_WALL_231 Solid {
+  translation 1.005 6.655 0.16
+  rotation 0 0 1 0
+  name "map wall 231"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_231 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_231
+}
+DEF MAP_WALL_232 Solid {
+  translation 0.255 6.705 0.16
+  rotation 0 0 1 0
+  name "map wall 232"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_232 Box { size 0.45 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_232
+}
+DEF MAP_WALL_233 Solid {
+  translation 0.955 6.705 0.16
+  rotation 0 0 1 0
+  name "map wall 233"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_233 Box { size 0.15 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_233
+}
+DEF MAP_WALL_234 Solid {
+  translation 0.555 6.755 0.16
+  rotation 0 0 1 0
+  name "map wall 234"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_234 Box { size 0.85 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_234
+}
+DEF MAP_WALL_235 Solid {
+  translation 0.655 6.805 0.16
+  rotation 0 0 1 0
+  name "map wall 235"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_235 Box { size 0.65 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_235
+}
+DEF MAP_WALL_236 Solid {
+  translation 0.705 6.855 0.16
+  rotation 0 0 1 0
+  name "map wall 236"
+  children [ Shape { appearance PBRAppearance { baseColor 0.34 0.42 0.49 roughness 1 metalness 0 }
+    geometry DEF WALL_GEOMETRY_236 Box { size 0.35 0.05 0.32 } } ]
+  boundingObject USE WALL_GEOMETRY_236
+}
+DEF CONE_1 Solid {
+  translation -0.4922 3.7439 0
+  name "traffic cone 1"
+  children [
+    Pose { translation 0 0 0.012 children [ Shape { appearance PBRAppearance { baseColor 0.12 0.12 0.12 roughness 1 metalness 0 } geometry Box { size 0.22 0.22 0.024 } } ] }
+    Pose { translation 0 0 0.174 children [ Shape { appearance PBRAppearance { baseColor 1 0.18 0.015 roughness 0.75 metalness 0 } geometry Cone { bottomRadius 0.105 height 0.30 } } ] }
+    Pose { translation 0 0 0.151 children [ Shape { appearance PBRAppearance { baseColor 0.96 0.96 0.96 roughness 0.6 metalness 0 } geometry Cylinder { radius 0.064 height 0.018 } } ] }
+  ]
+  boundingObject Group { children [
+    Pose { translation 0 0 0.012 children [ Box { size 0.22 0.22 0.024 } ] }
+    Pose { translation 0 0 0.174 children [ Cylinder { radius 0.105 height 0.30 } ] }
+  ] }
+}
+DEF CONE_2 Solid {
+  translation 0.0550 2.1050 0
+  name "traffic cone 2"
+  children [
+    Pose { translation 0 0 0.012 children [ Shape { appearance PBRAppearance { baseColor 0.12 0.12 0.12 roughness 1 metalness 0 } geometry Box { size 0.22 0.22 0.024 } } ] }
+    Pose { translation 0 0 0.174 children [ Shape { appearance PBRAppearance { baseColor 1 0.18 0.015 roughness 0.75 metalness 0 } geometry Cone { bottomRadius 0.105 height 0.30 } } ] }
+    Pose { translation 0 0 0.151 children [ Shape { appearance PBRAppearance { baseColor 0.96 0.96 0.96 roughness 0.6 metalness 0 } geometry Cylinder { radius 0.064 height 0.018 } } ] }
+  ]
+  boundingObject Group { children [
+    Pose { translation 0 0 0.012 children [ Box { size 0.22 0.22 0.024 } ] }
+    Pose { translation 0 0 0.174 children [ Cylinder { radius 0.105 height 0.30 } ] }
+  ] }
+}
+Pose { translation -1.150 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 0.05 0.12 0.18 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -1.050 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.950 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 0.05 0.12 0.18 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.850 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.750 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 0.05 0.12 0.18 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.650 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.550 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 0.05 0.12 0.18 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.450 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.350 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 0.05 0.12 0.18 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation -0.250 .645 .003 children [ Shape { appearance PBRAppearance { baseColor 1 1 1 roughness 1 metalness 0 } geometry Box { size .100 .040 .002 } } ] }
+Pose { translation 2.0672 0.6583 0.005 rotation 0 0 1 0.2617993877991494 children [
+Shape { appearance PBRAppearance { baseColor 0.98 0.28 0.04 roughness 1 metalness 0 } geometry Cylinder { radius 0.057 height 0.003 } }
+Pose { translation 0.1 0 .001 rotation 0 0 1 0 children [ Shape { appearance PBRAppearance { baseColor 0.98 0.28 0.04 roughness 1 metalness 0 } geometry Box { size 0.19 .022 .003 } } ] }
+Pose { translation 0.153 0.032 .001 rotation 0 0 1 -0.66 children [ Shape { appearance PBRAppearance { baseColor 0.98 0.28 0.04 roughness 1 metalness 0 } geometry Box { size 0.1 .022 .003 } } ] }
+Pose { translation 0.153 -0.032 .001 rotation 0 0 1 0.66 children [ Shape { appearance PBRAppearance { baseColor 0.98 0.28 0.04 roughness 1 metalness 0 } geometry Box { size 0.1 .022 .003 } } ] }
+] }
+Pose { translation 1.9375 0.9672 0.005 rotation 0 0 1 0.2734407339099516 children [
+Shape { appearance PBRAppearance { baseColor 0.04 0.47 0.84 roughness 1 metalness 0 } geometry Cylinder { radius 0.057 height 0.003 } }
+Pose { translation 0.1 0 .001 rotation 0 0 1 0 children [ Shape { appearance PBRAppearance { baseColor 0.04 0.47 0.84 roughness 1 metalness 0 } geometry Box { size 0.19 .022 .003 } } ] }
+Pose { translation 0.153 0.032 .001 rotation 0 0 1 -0.66 children [ Shape { appearance PBRAppearance { baseColor 0.04 0.47 0.84 roughness 1 metalness 0 } geometry Box { size 0.1 .022 .003 } } ] }
+Pose { translation 0.153 -0.032 .001 rotation 0 0 1 0.66 children [ Shape { appearance PBRAppearance { baseColor 0.04 0.47 0.84 roughness 1 metalness 0 } geometry Box { size 0.1 .022 .003 } } ] }
+] }
+Pose { translation 1.8229 2.3036 0.005 rotation 0 0 1 1.7460622902801672 children [
+Shape { appearance PBRAppearance { baseColor 0.02 0.58 0.4 roughness 1 metalness 0 } geometry Cylinder { radius 0.057 height 0.003 } }
+Pose { translation 0.1 0 .001 rotation 0 0 1 0 children [ Shape { appearance PBRAppearance { baseColor 0.02 0.58 0.4 roughness 1 metalness 0 } geometry Box { size 0.19 .022 .003 } } ] }
+Pose { translation 0.153 0.032 .001 rotation 0 0 1 -0.66 children [ Shape { appearance PBRAppearance { baseColor 0.02 0.58 0.4 roughness 1 metalness 0 } geometry Box { size 0.1 .022 .003 } } ] }
+Pose { translation 0.153 -0.032 .001 rotation 0 0 1 0.66 children [ Shape { appearance PBRAppearance { baseColor 0.02 0.58 0.4 roughness 1 metalness 0 } geometry Box { size 0.1 .022 .003 } } ] }
+] }
+DEF LIMO LimoFourDiff {
+  translation -0.95 0.24 0.145
+  rotation 0 0 1 0
+  name "WorkLIMO"
+  controller "<extern>"
+  supervisor TRUE
+}

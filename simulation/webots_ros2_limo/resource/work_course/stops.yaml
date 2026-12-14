@@ -1,0 +1,9 @@
+# Webots ENU = ROS map. Each pose is [x_m, y_m, yaw_deg] of base_link.
+frame_id: map
+start: [-0.95, 0.24, 0.0]
+# LIMO_초_작업위치_방향_20261212.zip
+stops:
+  candle1: [2.0672, 0.6583, 15.000]
+  candle2: [1.9375, 0.9672, 15.667]
+  # Supplied separately on 2026-12-12
+  doll: [1.8229, 2.3036, 100.042]
