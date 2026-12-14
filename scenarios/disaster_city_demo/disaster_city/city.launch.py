@@ -32,6 +32,8 @@ def generate_launch_description():
         source=source.replace('    children [','    children [\n      Camera { name "disaster_rgb" translation .15 0 .19 width 320 height 240 fieldOfView 1.25 }',1)
     source=source.replace('url "meshes/',f'url "{repo}/protos/meshes/')
     source=re.sub(r'\bLidar\s*\{','DEF EXPLORATION_LIDAR Lidar {\n translation 0 0 0.20',source)
+    if cfg.get('course_search'):
+        source=source.replace('DEF EXPLORATION_LIDAR Lidar {\n translation 0 0 0.20','DEF EXPLORATION_LIDAR Lidar {')
     proto=out/'LimoFourDiff.proto';proto.write_text(source)
     world=(profile/'city.wbt').read_text().replace('@CITY_ROOT@',str(root)).replace('WorldInfo {',f'EXTERNPROTO "{proto}"\nWorldInfo {{',1)
     physics_threads=max(1,min(int(os.environ.get('CITY_PHYSICS_THREADS','16')),os.cpu_count() or 1))
@@ -45,7 +47,8 @@ def generate_launch_description():
         replica=(repo/'protos/LimoReplica.proto').read_text().replace('controller "<extern>"','controller "<none>"').replace('supervisor TRUE','supervisor FALSE').replace('url "meshes/',f'url "{repo}/protos/meshes/')
         (out/'LimoReplica.proto').write_text(replica)
         world=world.replace('WorldInfo {',f'EXTERNPROTO "{out}/LimoReplica.proto"\nWorldInfo {{',1)
-        mr_cfg=json.loads((profile/'mixed_reality.json').read_text())
+        mr_cfg=None if cfg.get('course_search') else json.loads((profile/'mixed_reality.json').read_text())
+    if mr and mr_cfg:
         x0,y0,x1,y1=mr_cfg['physical_bounds'];cx,cy=(x0+x1)/2,(y0+y1)/2
         for x,y,sx,sy in [(cx,y0,x1-x0,.04),(cx,y1,x1-x0,.04),(x0,cy,.04,y1-y0),(x1,cy,.04,y1-y0)]:
             world+=f'Transform {{ translation {x} {y} .03 children [ Shape {{ appearance PBRAppearance {{ baseColor .3 .7 .55 roughness 1 }} geometry Box {{ size {sx} {sy} .02 }} }} ] }}\n'
@@ -71,7 +74,7 @@ def generate_launch_description():
     actions=[webots,webots._supervisor,observer,
         RegisterEventHandler(OnProcessExit(target_action=webots,on_exit=[EmitEvent(event=Shutdown(reason='City Webots closed'))])),
         RegisterEventHandler(OnProcessExit(target_action=observer,on_exit=[EmitEvent(event=Shutdown(reason='City supervisor ended'))])),
-        Node(package='nav2_map_server',executable='map_server',name='city_map_server',parameters=[{'use_sim_time':True,'yaml_filename':str(profile/'city.yaml'),'topic_name':'map','frame_id':'map'}]),
+        Node(package='nav2_map_server',executable='map_server',name='city_map_server',parameters=[{'use_sim_time':True,'yaml_filename':str(profile/'city.yaml'),'topic_name':'course_prior' if cfg.get('course_search') else 'map','frame_id':'map'}]),
         Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',name='city_map_lifecycle',parameters=[{'use_sim_time':True,'autostart':True,'node_names':['city_map_server']}])]
     if (profile/'room_aligned.yaml').exists():
         # Display only: virtual Nav2 continues using /map, not this real-room layer.
@@ -86,7 +89,7 @@ def generate_launch_description():
         if mr and i==0:continue
         name=f'robot{i+1}'
         actions.append(WebotsController(robot_name=name,namespace=name,port=port,parameters=[{'robot_description':str(out/f'{name}.urdf'),'use_sim_time':True,'set_robot_state_publisher':False}],output='screen'))
-        actions.append(Node(package='tf2_ros',executable='static_transform_publisher',name=name+'_laser_mount',arguments=['--x','.103','--z','.366','--frame-id',name+'/base_link','--child-frame-id',name+'/laser_link']))
+        actions.append(Node(package='tf2_ros',executable='static_transform_publisher',name=name+'_laser_mount',arguments=['--x','.103','--z','.111' if cfg.get('course_search') else '.366','--frame-id',name+'/base_link','--child-frame-id',name+'/laser_link']))
         params=yaml.safe_load((root/'config/nav2.yaml').read_text().replace('robot1',name))
         params.pop('amcl',None)
         c=params['controller_server']['ros__parameters']
@@ -103,10 +106,22 @@ def generate_launch_description():
             p['inflation_layer']['inflation_radius']=.45
             p.pop('footprint',None);p['robot_radius']=.24;p['footprint_padding']=.01
         params['global_costmap']['global_costmap']['ros__parameters']['plugins']=['static_layer','inflation_layer']
-        if cfg.get('prior_excludes_incidents'):
+        if cfg.get('prior_excludes_incidents') or cfg.get('course_search'):
             params['global_costmap']['global_costmap']['ros__parameters']['plugins']=['static_layer','obstacle_layer','inflation_layer']
             for cm in ('local_costmap','global_costmap'):
                 params[cm][cm]['ros__parameters']['static_layer']['map_topic']='/disaster/observed_map'
+        if cfg.get('course_search'):
+            c['general_goal_checker']['xy_goal_tolerance']=.12
+            for cm in ('local_costmap','global_costmap'):
+                p=params[cm][cm]['ros__parameters']
+                p.update(resolution=.05,footprint='[[.16,.11],[.16,-.11],[-.16,-.11],[-.16,.11]]')
+                p['inflation_layer']['inflation_radius']=.28
+        if cfg.get('course_search') and os.environ.get('ROS_DISTRO')=='humble':
+            c['progress_checker_plugin']=c.pop('progress_checker_plugins')[0]
+            params['planner_server']['ros__parameters']['GridBased']['plugin']='nav2_navfn_planner/NavfnPlanner'
+            behavior=params['behavior_server']['ros__parameters']
+            for plugin in behavior['behavior_plugins']:
+                behavior[plugin]['plugin']=behavior[plugin]['plugin'].replace('::','/')
         path=out/f'{name}_nav2.yaml';path.write_text(yaml.safe_dump({name:params}))
         nodes=[Node(package=p,executable=n,namespace=name,name=n,remappings=[('cmd_vel','cmd_vel_raw')],parameters=[str(path),{'use_sim_time':True}],output='screen') for n,p in servers]
         nodes.append(Node(package='nav2_lifecycle_manager',executable='lifecycle_manager',namespace=name,name='navigation_lifecycle_manager',parameters=[{'use_sim_time':True,'autostart':True,'bond_timeout':15.,'node_names':[n for n,_ in servers]}]))
@@ -130,7 +145,7 @@ def generate_launch_description():
     actions.extend([runtime,
         RegisterEventHandler(OnProcessExit(target_action=runtime,on_exit=[EmitEvent(event=Shutdown(reason='City mission process ended'))]))])
     rviz={'Panels':[{'Class':'rviz_common/Displays','Name':'Displays'},{'Class':'rviz_common/Views','Name':'Views'}], 'Visualization Manager':{'Class':'','Global Options':{'Fixed Frame':'map','Background Color':'48; 48; 48','Frame Rate':8},
-        'Displays':[{'Class':'rviz_default_plugins/Map','Name':'Known city map','Enabled':True,'Topic':{'Value':'/disaster/observed_map' if cfg.get('prior_excludes_incidents') else '/map','Durability Policy':'Transient Local'},'Color Scheme':'map','Alpha':1.,'Draw Behind':True},
+        'Displays':[{'Class':'rviz_default_plugins/Map','Name':'Known city map','Enabled':True,'Topic':{'Value':'/disaster/observed_map' if cfg.get('prior_excludes_incidents') or cfg.get('course_search') else '/map','Durability Policy':'Transient Local'},'Color Scheme':'map','Alpha':1.,'Draw Behind':True},
                     {'Class':'rviz_default_plugins/MarkerArray','Name':'Robots and discovered tasks','Enabled':True,'Topic':{'Value':'/disaster/markers','Durability Policy':'Transient Local'}}],
         'Tools':[{'Class':'rviz_default_plugins/Interact'},{'Class':'rviz_default_plugins/MoveCamera'}, {'Class':'rviz_default_plugins/Select'}],
         'Views':{'Current':{'Class':'rviz_default_plugins/TopDownOrtho','Name':'City','Target Frame':'map','Scale':18.,'X':0.,'Y':0.,'Angle':0.}}}}

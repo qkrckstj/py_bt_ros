@@ -9,7 +9,11 @@ export PYTHONPATH="$CITY_REPO:${PYTHONPATH:-}"
 export PYTHONFAULTHANDLER=1
 export CITY_SCENARIO_DIR="${CITY_SCENARIO_DIR:-$CITY_REPO/disaster_city/profiles/junyong_10_damage}"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-168}" ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
-export FASTRTPS_DEFAULT_PROFILES_FILE="$CITY_REPO/resource/exploration_fastdds.xml"
+if [ "${COURSE_REAL_DDS:-0}" = 1 ]; then
+  export ROS_LOCALHOST_ONLY=0
+else
+  export FASTRTPS_DEFAULT_PROFILES_FILE="$CITY_REPO/resource/exploration_fastdds.xml"
+fi
 if [ -z "${WEBOTS_HOME:-}" ] && [ -d "$HOME/.ros/webotsR2025a/webots" ]; then
   export WEBOTS_HOME="$HOME/.ros/webotsR2025a/webots"
 fi

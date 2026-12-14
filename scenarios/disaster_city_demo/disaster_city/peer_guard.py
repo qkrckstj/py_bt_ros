@@ -1,4 +1,5 @@
 """Single output owner for simulated robot commands; local peer avoidance only."""
+import os
 import json
 import math
 import time
@@ -14,6 +15,7 @@ class PeerGuard(Node):
     def __init__(self):
         super().__init__('city_peer_guard')
         self.robots=[];self.pose_at=-1e9;self.commands={};self.grid=None
+        self.radius=.16 if os.environ.get('CITY_WORK_COURSE')=='1' else .28
         self.n=self.declare_parameter('robots',10).value
         self.pubs=[self.create_publisher(Twist,f'/robot{i+1}/cmd_vel',10) for i in range(self.n)]
         for i in range(self.n):
@@ -28,13 +30,14 @@ class PeerGuard(Node):
         if self.grid is None:return False
         g=self.grid;res=g.info.resolution
         # Swept disc includes the same robot footprint plus a small margin.
-        for dx,dy in [(0,0)]+[(.28*math.cos(k*math.pi/4),.28*math.sin(k*math.pi/4)) for k in range(8)]:
+        for dx,dy in [(0,0)]+[(self.radius*math.cos(k*math.pi/4),self.radius*math.sin(k*math.pi/4)) for k in range(8)]:
             ix=int(math.floor((x+dx-g.info.origin.position.x)/res));iy=int(math.floor((y+dy-g.info.origin.position.y)/res))
             if not 0<=ix<g.info.width or not 0<=iy<g.info.height or g.data[iy*g.info.width+ix]!=0:return False
         return True
     def tick(self):
         now=time.monotonic();states=[]
         for i,pub in enumerate(self.pubs):
+            if i==0 and os.environ.get("COURSE_REAL_DDS")=="1":continue
             out=Twist();state='stale'
             stamp,m=self.commands.get(i,(-1e9,Twist()))
             if now-self.pose_at<.8 and now-stamp<.6 and len(self.robots)==self.n:
@@ -48,6 +51,6 @@ def main():
     rclpy.init();node=PeerGuard()
     try:rclpy.spin(node)
     finally:
-        for pub in node.pubs:pub.publish(Twist())
+        for pub in node.pubs[int(os.environ.get("COURSE_REAL_DDS")=="1"):]:pub.publish(Twist())
         node.destroy_node();rclpy.try_shutdown()
 if __name__=='__main__':main()

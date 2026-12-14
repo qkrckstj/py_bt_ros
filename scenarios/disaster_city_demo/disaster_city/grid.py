@@ -22,7 +22,7 @@ class CityGrid:
             clearance=distance_transform_edt(np.asarray(self.image)>240)*self.resolution
             traversable=Image.fromarray(np.where(clearance>float(meta['routing_clearance_m']),254,0).astype('uint8'))
         else:traversable=self.image.filter(ImageFilter.MinFilter(15))
-        self.free=traversable.resize((self.width,self.height),Image.Resampling.NEAREST)
+        self.free=traversable.resize((self.width,self.height),getattr(Image, 'Resampling', Image).NEAREST)
         self.cache = {}
 
     def for_robot(self, robot_id, cfg):

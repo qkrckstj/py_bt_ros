@@ -29,9 +29,16 @@ class Runtime(Node):
     def __init__(self):
         super().__init__('city_task_manager',parameter_overrides=[])
         profile=Path(os.environ.get('CITY_SCENARIO_DIR',str(ROOT/'profiles/junyong_10_damage')))
-        self.cfg=json.loads((profile/'scenario.json').read_text());self.grid=CityGrid(profile/'city.pgm')
+        self.cfg=json.loads((profile/'scenario.json').read_text())
+        self.course = self.cfg.get('course_search',False)
+        self.course_real = self.course and os.environ.get('CITY_MR')=='1'
+        if self.course:
+            from .work_course.mapping import CourseMap
+            self.grid=CourseMap(profile/'city.pgm')
+        else:
+            self.grid=CityGrid(profile/'city.pgm')
         self.physical=None
-        if os.environ.get('CITY_MR')=='1':
+        if os.environ.get('CITY_MR')=='1' and not self.course:
             from .mixed_reality import PhysicalRobot
             self.physical=PhysicalRobot(profile)
         self.physical_pub=self.create_publisher(String,'/disaster/physical_pose',10)
@@ -44,18 +51,34 @@ class Runtime(Node):
         from .perception import RangeObservation
         self.perception=RangeObservation(self.grid,self.truth,self.cfg.get('perception_radius',3.)) if self.cfg.get('prior_excludes_incidents') else None
         self.perception_at=-1e9
-        self.policy=load_policy(self.grid,self.cfg,
-            allocator=os.environ.get('CITY_ALLOCATOR'), model=os.environ.get('CITY_PPO_MODEL'))
+        if self.course:
+            from .work_course.search import Search
+            from .work_course.sensors import ScanInput
+            self.search=Search(self.engine)
+            self.course_saved=False
+            self.policy=self.search.policy
+            self.sensors=ScanInput(self,self.course_real)
+        else:
+            self.policy=load_policy(self.grid,self.cfg,
+                allocator=os.environ.get('CITY_ALLOCATOR'), model=os.environ.get('CITY_PPO_MODEL'))
         if os.environ.get('CITY_DEMO_REAL_DEBRIS_FIRST') == '1':
             from .demo_sequence import RealDebrisFirst
             self.policy = RealDebrisFirst(self.policy, self.grid, self.cfg)
         self.engine.policy_name=getattr(self.policy,'policy_name','BASELINE | nearest feasible team')
-        self.nav_clients=[ActionClient(self,NavigateToPose,f'/robot{i+1}/navigate_to_pose') for i in range(len(self.cfg["starts"]))]
-        self.nav_states=[False]*len(self.cfg["starts"])
-        self.nav_state_clients=[self.create_client(GetState,f'/robot{i+1}/bt_navigator/get_state') for i in range(len(self.cfg['starts']))]
+        count=len(self.cfg['starts'])
+        self.nav_clients=[]
+        self.nav_states=[False]*count
+        self.nav_state_clients=[]
         self.nav_checks={};self.nav_check_at=-1e9
-        for i in range(len(self.cfg["starts"])):
-            self.create_subscription(TransitionEvent,f'/robot{i+1}/bt_navigator/transition_event',
+        for i in range(count):
+            nav=f'/robot{i+1}/navigate_to_pose'
+            navigator=f'/robot{i+1}/bt_navigator'
+            if self.course_real and i==0:
+                nav=os.getenv('COURSE_REAL_NAV','/navigate_to_pose')
+                navigator=os.getenv('COURSE_REAL_BT','/bt_navigator')
+            self.nav_clients.append(ActionClient(self,NavigateToPose,nav))
+            self.nav_state_clients.append(self.create_client(GetState,navigator+'/get_state'))
+            self.create_subscription(TransitionEvent,navigator+'/transition_event',
                 lambda m,i=i:self.nav_states.__setitem__(i,m.goal_state.id==3),10)
         self.stops=[self.create_publisher(Twist,f'/robot{i+1}/cmd_vel_raw',10) for i in range(len(self.cfg["starts"]))]
         self.handles={};self.versions={};self.sending=set();self.progress={};self.last_pose=-1e9
@@ -66,12 +89,20 @@ class Runtime(Node):
         self.map_pub=self.create_publisher(OccupancyGrid,'/disaster/observed_map',qos)
         self.publish_map()
         self.create_subscription(String,'/disaster/sim_poses',self.pose,10)
-        self.team=sequence('TeamBT',Leaf('FreshFleet',self.fresh),Leaf('AssignFromPublicState',self.plan))
+        self.team=sequence('TeamBT',Leaf('FreshFleet',self.fresh),self.search.tree if self.course else Leaf('AssignFromPublicState',self.plan))
         self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_ready(i) else Status.RUNNING),
                           Leaf('ExecuteSurveyWorkOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
         self.engine_tick_at=-1e9
         self.create_timer(.2,self.tick)
+        if self.course_real:
+            self.create_timer(.2,self.course_watchdog,clock=Clock(clock_type=ClockType.STEADY_TIME))
         if self.physical:self.create_timer(.1,self.physical_tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def course_watchdog(self):
+        # A paused Webots clock must also cancel the real robot's wall-clock action.
+        if self.started and (time.monotonic()-self.engine_tick_at>1. or self.fresh()!=Status.SUCCESS):
+            self.engine.assign(0,'idle')
+            self.execute(0)
 
     def physical_tick(self):
         if self.physical:
@@ -104,16 +135,17 @@ class Runtime(Node):
         m.info.origin.position.x=float(self.grid.origin[0]);m.info.origin.position.y=float(self.grid.origin[1]);m.info.origin.orientation.w=1.
         import numpy as np
         pixels=np.asarray(self.grid.image)[::-1]
-        m.data=array.array('b',np.where(pixels<200,100,0).astype('int8').tobytes())
+        m.data=array.array('b',(np.where(pixels==205,-1,np.where(pixels<200,100,0)) if self.course else np.where(pixels<200,100,0)).astype('int8').tobytes())
         self.map_pub.publish(m)
 
     def pose(self,m):
         data=json.loads(m.data);self.last_pose=time.monotonic()
         for i,r in enumerate(data['robots']):
-            if self.physical and i==0:continue
+            if (self.physical or self.course_real) and i==0:continue
             self.engine.pose(i,r['xy'],r['yaw'],r['speed'])
 
     def fresh(self):
+        if self.course and any(time.monotonic()-t>1. for t in self.sensors.last):return Status.RUNNING
         return Status.SUCCESS if time.monotonic()-self.last_pose<1. and all(r['ready'] for r in self.engine.robots) else Status.RUNNING
 
     def plan(self):
@@ -210,6 +242,10 @@ class Runtime(Node):
                 self.engine.advance(dt);self.team.tick()
                 for tree in self.robot_trees:tree.tick()
             else:
+                if self.course:
+                    for i in range(len(self.engine.robots)):
+                        self.engine.assign(i,'idle')
+                        self.execute(i)
                 for pub in self.stops:pub.publish(Twist())
         elif self.started:
             for i in range(len(self.cfg["starts"])):
@@ -226,6 +262,14 @@ class Runtime(Node):
         self.publisher.publish(String(data=json.dumps(obs)))
         (ROOT/'runtime/latest.json').write_text(json.dumps(obs,indent=2))
         if self.engine.phase in ('COMPLETE','TIME_LIMIT','BATTERY_FAILURE'):
+            if self.course and not self.course_saved:
+                import yaml
+                path=self.grid.source_path.with_name('observed.pgm')
+                self.grid.image.save(path)
+                meta=yaml.safe_load(self.grid.source_path.with_suffix('.yaml').read_text())
+                meta['image']=path.name
+                path.with_suffix('.yaml').write_text(yaml.safe_dump(meta))
+                self.course_saved=True
             (ROOT/'runtime/result.json').write_text(json.dumps(dict(backend='webots',
                 phase=self.engine.phase,time_s=self.engine.time,completed=sum(j['state']=='done' for j in self.engine.jobs.values()),
                 total=len(self.cfg['tasks']),surveyed=len(self.engine.surveyed),survey_excluded=len(self.engine.survey_excluded),survey_total=len(self.cfg['survey']),seed=self.cfg.get('seed'),robots=len(self.cfg['starts']),
@@ -292,6 +336,8 @@ def main():
     try:rclpy.spin(node)
     except KeyboardInterrupt:pass
     finally:
+        if node.course and rclpy.ok():
+            for handle in node.handles.values():handle.cancel_goal_async()
         if node.physical:node.physical.close()
         for pub in node.stops:pub.publish(Twist())
         node.destroy_node()

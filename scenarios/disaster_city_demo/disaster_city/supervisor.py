@@ -35,6 +35,11 @@ def main():
         physical.clear();physical.update(json.loads(m.data));physical['received']=time.monotonic()
     node.create_subscription(String,'/disaster/physical_pose',physical_pose,10)
     lasers=[r.getFromProtoDef('EXPLORATION_LIDAR') for r in robots]
+    if cfg.get('course_search'):
+        for i in range(len(cfg['tasks'])):
+            incident=world.getFromDef(f'INCIDENT_{i}')
+            for laser in lasers:
+                if laser:incident.setVisibility(laser,False)
     # The real-room perimeter constrains only the physical robot. Virtual lidar
     # must agree with the virtual routing map, which permits crossing it.
     index=0
@@ -56,7 +61,7 @@ def main():
         for i,r in enumerate(robots):
             p=r.getPosition();mat=r.getOrientation();yaw=math.atan2(mat[3],mat[0]);vel=r.getVelocity()
             poses.append(dict(xy=p[:2],yaw=yaw,speed=math.hypot(vel[0],vel[1]),velocity=vel[:2]))
-            if i in odom:
+            if i in odom and not (i==0 and os.environ.get('COURSE_REAL_DDS')=='1'):
                 o=odom[i];q=o.pose.pose.orientation;oy=2*math.atan2(q.z,q.w);a=yaw-oy
                 ox,oyp=o.pose.pose.position.x,o.pose.pose.position.y
                 t=TransformStamped();t.header.frame_id='map';t.child_frame_id=f'robot{i+1}/odom'
@@ -73,7 +78,7 @@ def main():
         world.setLabel(1,f"{observation.get('phase','PREPARING')} | {observation.get('time_s',0):.0f}s | {observation.get('policy','Preparing policy')}",.02,.065,.029,0xFFFFFF,0,'Arial')
         complete=sum(t['state']=='done' for t in observation.get('tasks',{}).values())
         world.setLabel(2,f"Tasks complete {complete}/{len(cfg['tasks'])} | fire workload grows until suppression",.02,.105,.024,0xFFFFFF,0,'Arial')
-        if os.environ.get('CITY_MR')=='1':
+        if os.environ.get('CITY_MR')=='1' and not cfg.get('course_search'):
             bounds=cfg['robot_goal_bounds']['0'];size=f'{bounds[2]-bounds[0]:.2f} x {bounds[3]-bounds[1]:.2f} m'
             world.setLabel(3,'MR ROBOT 1 | '+size+' | 1:1 | '+('CONNECTED' if physical.get('valid') else 'WAITING REAL POSE'),.02,.145,.023,0xA9D5B5,0,'Arial')
         if cfg.get('regional_exploration'):
@@ -106,6 +111,9 @@ def main():
                 if os.environ.get('CITY_EXIT_AFTER_RECORDING')=='1':
                     world.simulationQuit(0)
         for key,task in observation.get('tasks',{}).items():
+            if cfg.get('course_search') and task['state']=='done':
+                incident=world.getFromDef('INCIDENT_'+key)
+                if incident:incident.remove()
             signature=panel_values(task)
             if key in visuals and visuals[key]['signature']==signature:continue
             x,y=task['xy']
@@ -125,7 +133,7 @@ def main():
                       texCoordIndex [ 0 1 2 3 -1 ]  }} castShadows FALSE
                   }} ] }} ] }}''')
                 marker=world.getFromDef('TASK_'+key)
-                if task.get('mr_area'):marker.getField('scale').setSFVec3f([.45,.45,.45])
+                if task.get('mr_area') or cfg.get('course_search'):marker.getField('scale').setSFVec3f([.45,.45,.45])
                 for laser in lasers:
                     if laser:marker.setVisibility(laser,False)
                 field=world.getFromDef('TASK_TEXTURE_'+key).getField('url')

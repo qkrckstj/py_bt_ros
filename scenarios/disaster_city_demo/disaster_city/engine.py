@@ -179,7 +179,7 @@ class Mission:
                 for r in self.robots:
                     if r['task']==jid:self.assign(r['id'],'idle')
         # Completion uses observed coverage, never the private number of hidden jobs.
-        if (not self.cfg.get('yolo_discovery') or len(self.jobs)==len(self.cfg['tasks'])) and len(self.surveyed|self.survey_excluded)==len(self.cfg['survey']) and all(j['state']=='done' for j in self.jobs.values()):
+        if (not (self.cfg.get('yolo_discovery') or self.cfg.get('require_all_tasks')) or len(self.jobs)==len(self.cfg['tasks'])) and len(self.surveyed|self.survey_excluded)==len(self.cfg['survey']) and all(j['state']=='done' for j in self.jobs.values()):
             self.phase='COMPLETE';self.event('mission_complete')
         elif self.time>=self.cfg['horizon_s']:self.phase='TIME_LIMIT'
 

@@ -34,4 +34,4 @@ def render_panel(task, path):
             f'Waiting for crew | assigned {assigned}')
     d.text((20,164),detail,font=body,fill=(190,200,207,255))
     # Webots textures use power-of-two dimensions; UV mapping preserves panel aspect.
-    im.resize((1024,256), Image.Resampling.LANCZOS).save(path)
+    im.resize((1024,256), getattr(Image,'Resampling',Image).LANCZOS).save(path)
