@@ -65,11 +65,12 @@ def generate_launch_description():
 <plugin type="webots_ros2_limo.exploration_flat_driver.FlatDriver"><namespace>{name}</namespace></plugin>
 </webots></robot>''')
     world+='Robot { name "city_observer" supervisor TRUE controller "<extern>" }\n'
-    (out/'city_six_limo.wbt').write_text(world)
+    world_path = out / ('limo_work_search.wbt' if cfg.get('course_search') else 'city_six_limo.wbt')
+    world_path.write_text(world)
     if yolo:
         (out/'.city_six_limo.wbproj').write_text('Webots Project File version R2025a\n'+''.join(
             f'renderingDevicePerspectives: robot{i+1}:disaster_rgb;0;0.5;0;0\n' for i in range(len(cfg['starts']))))
-    webots=WebotsLauncher(world=str(out/'city_six_limo.wbt'),gui=True,mode=os.environ.get('CITY_WEBOTS_MODE','realtime'),port=port,ros2_supervisor=True)
+    webots=WebotsLauncher(world=str(world_path),gui=True,mode=os.environ.get('CITY_WEBOTS_MODE','realtime'),port=port,ros2_supervisor=True)
     observer=ExecuteProcess(cmd=[str(Path(get_webots_home())/'webots-controller'),'--robot-name=city_observer','--port='+port,str(root/'supervisor.py')],output='screen')
     actions=[webots,webots._supervisor,observer,
         RegisterEventHandler(OnProcessExit(target_action=webots,on_exit=[EmitEvent(event=Shutdown(reason='City Webots closed'))])),
@@ -114,6 +115,7 @@ def generate_launch_description():
             c['general_goal_checker']['xy_goal_tolerance']=.12
             for cm in ('local_costmap','global_costmap'):
                 p=params[cm][cm]['ros__parameters']
+                p['static_layer']['map_topic']=f'/{name}/course_navigation_map'
                 p.update(resolution=.05,footprint='[[.16,.11],[.16,-.11],[-.16,-.11],[-.16,.11]]')
                 p['inflation_layer']['inflation_radius']=.28
         if cfg.get('course_search') and os.environ.get('ROS_DISTRO')=='humble':

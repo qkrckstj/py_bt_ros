@@ -33,14 +33,20 @@ class CoursePPO:
                     self.layers.append((tensor(index).reshape(n_out,n_in),tensor(index+1)))
         self.last_action = 0
 
-    def decide(self, obs, sites):
-        jobs, destinations = {}, {}
+    def decide(self, obs, sites, *, fire_only=False):
+        jobs, destinations, task_slots = {}, {}, {}
         # Slots 0 and 1 represent detected fire and rescue. The checkpoint
-        # has no person or exploration class; both use single-worker service features.
+        # has no person or exploration class; both use service features.
         for key,job in obs['tasks'].items():
-            if job['state']=='done' or any(r['task']==key for r in obs['robots']):
+            if job['state']=='done' or (job['kind']=='fire')!=fire_only:
+                continue
+            crew = sum(r['role']=='work' and r['task']==key for r in obs['robots'])
+            if crew>=job['minimum']:
                 continue
             slot = 0 if job['kind']=='fire' else 1
+            if str(slot) in jobs:
+                continue
+            task_slots[key]=str(slot)
             jobs[str(slot)] = {**job,'kind':KINDS[slot]}
             destinations[str(slot)] = ('work',key)
         for slot,p in enumerate(sites,2):
@@ -48,8 +54,10 @@ class CoursePPO:
                                    work_positions=[p],seconds=1,progress_s=0,assigned=0,
                                    arrived=0,state='pending')
             destinations[str(slot)] = ('survey',None)
-        # Existing goals stay reserved while the other LIMO is dispatched.
-        robots = [{**r,'ready':r['ready'] and r['role']=='idle','task':None} for r in obs['robots']]
+        # Fire dispatch can redirect a surveying robot.
+        available=('idle','survey') if not sites else ('idle',)
+        robots = [{**r,'ready':r['ready'] and r['role'] in available,
+                   'task':task_slots.get(r['task'])} for r in obs['robots']]
         state = {**obs,'robots':robots,'tasks':jobs}
         options = self.actions.candidates(state)
         options = {a:v for a,v in options.items() if v and v[0][1]=='work'}
@@ -72,6 +80,8 @@ class CoursePPO:
         weights,bias=self.layers[-1]
         logits=weights@vector+bias
         self.last_action=max(options,key=lambda a:logits[a])
-        robot,_,point,slot,_=options[self.last_action][0]
-        role,task=destinations[slot]
-        return [(robot,role,point,task,0 if task is not None else None)]
+        proposals=[]
+        for robot,_,point,slot,position in options[self.last_action]:
+            role,task=destinations[slot]
+            proposals.append((robot,role,point,task,position if task is not None else None))
+        return proposals

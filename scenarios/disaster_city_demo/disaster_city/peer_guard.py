@@ -50,7 +50,9 @@ class PeerGuard(Node):
 def main():
     rclpy.init();node=PeerGuard()
     try:rclpy.spin(node)
+    except KeyboardInterrupt:pass
     finally:
-        for pub in node.pubs[int(os.environ.get("COURSE_REAL_DDS")=="1"):]:pub.publish(Twist())
+        if rclpy.ok():
+            for pub in node.pubs[int(os.environ.get("COURSE_REAL_DDS")=="1"):]:pub.publish(Twist())
         node.destroy_node();rclpy.try_shutdown()
 if __name__=='__main__':main()

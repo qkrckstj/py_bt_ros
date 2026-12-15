@@ -15,6 +15,7 @@ import array
 from lifecycle_msgs.msg import TransitionEvent
 from lifecycle_msgs.srv import GetState
 from std_msgs.msg import String
+from std_srvs.srv import Trigger
 from geometry_msgs.msg import Twist,Point
 from visualization_msgs.msg import Marker,MarkerArray
 from webots_ros2_limo.exploration_bt import Leaf,sequence,Status
@@ -32,6 +33,7 @@ class Runtime(Node):
         self.cfg=json.loads((profile/'scenario.json').read_text())
         self.course = self.cfg.get('course_search',False)
         self.course_real = self.course and os.environ.get('CITY_MR')=='1'
+        self.manual_start = self.course and self.cfg.get('phase2_manual_start', False)
         if self.course:
             from .work_course.mapping import CourseMap
             self.grid=CourseMap(profile/'city.pgm')
@@ -56,6 +58,11 @@ class Runtime(Node):
             from .work_course.sensors import ScanInput
             self.search=Search(self.engine)
             self.course_saved=False
+            self.last_activities={}
+            if self.manual_start:
+                self.get_logger().info('두 리모가 문 안에서 2단계 시작을 기다립니다.')
+            else:
+                self.get_logger().info('방 안 사람 구조·화재 진화 완료. 두 리모가 문 밖에서 수색을 시작합니다.')
             self.policy=self.search.policy
             self.sensors=ScanInput(self,self.course_real)
         else:
@@ -86,6 +93,10 @@ class Runtime(Node):
         qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.publisher=self.create_publisher(String,'/disaster/observation',qos)
         self.markers=self.create_publisher(MarkerArray,'/disaster/markers',qos)
+        self.navigation_maps = [
+            self.create_publisher(OccupancyGrid, f'/robot{i+1}/course_navigation_map', qos)
+            for i in range(len(self.engine.robots)) if self.course
+        ]
         self.map_pub=self.create_publisher(OccupancyGrid,'/disaster/observed_map',qos)
         self.publish_map()
         self.create_subscription(String,'/disaster/sim_poses',self.pose,10)
@@ -93,10 +104,40 @@ class Runtime(Node):
         self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_ready(i) else Status.RUNNING),
                           Leaf('ExecuteSurveyWorkOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
         self.engine_tick_at=-1e9
+        if self.manual_start:
+            self.start_service=self.create_service(Trigger,'/disaster/phase2/start',self.start_phase2)
         self.create_timer(.2,self.tick)
         if self.course_real:
             self.create_timer(.2,self.course_watchdog,clock=Clock(clock_type=ClockType.STEADY_TIME))
         if self.physical:self.create_timer(.1,self.physical_tick,clock=Clock(clock_type=ClockType.STEADY_TIME))
+
+    def fleet_ready(self):
+        return (self.fresh()==Status.SUCCESS and all(self.nav_states)
+                and all(self.nav_ready(i) for i in range(len(self.nav_clients))))
+
+    def start_phase2(self, _request, response):
+        if self.started:
+            response.message='2단계는 이미 시작됐습니다.'
+            return response
+        if not self.fleet_ready():
+            response.message='아직 시작할 수 없습니다. 위치·LiDAR·Nav2가 준비되면 다시 요청하세요.'
+            return response
+        lead=self.engine.robots[0]
+        error=math.remainder(lead['yaw']-self.cfg['start_yaws'][0],math.tau)
+        if (math.dist(lead['xy'],self.cfg['starts'][0])>.15
+                or abs(error)>math.radians(25) or lead['speed']>=.045):
+            response.message='리모 1을 지도 기준 문 앞 시작점에 세우고 바깥을 향하게 해주세요.'
+            return response
+        self.last_time=self.get_clock().now().nanoseconds/1e9
+        self.begin_mission()
+        response.success=True
+        response.message='2단계 시작: 리모 1이 먼저 출구를 통과합니다.'
+        return response
+
+    def begin_mission(self):
+        self.started=True
+        self.engine.phase='RUNNING'
+        self.get_logger().info('All configured Nav2 servers ready; city mission started')
 
     def course_watchdog(self):
         # A paused Webots clock must also cancel the real robot's wall-clock action.
@@ -137,6 +178,15 @@ class Runtime(Node):
         pixels=np.asarray(self.grid.image)[::-1]
         m.data=array.array('b',(np.where(pixels==205,-1,np.where(pixels<200,100,0)) if self.course else np.where(pixels<200,100,0)).astype('int8').tobytes())
         self.map_pub.publish(m)
+        for i, publisher in enumerate(self.navigation_maps):
+            peer = self.engine.robots[1-i]
+            navigation = np.frombuffer(m.data, dtype=np.int8).reshape(pixels.shape).copy()
+            if peer['ready']:
+                x, y = peer['xy']
+                navigation[((self.grid.x-x)**2 + (self.grid.y-y)**2 <= .53**2)[::-1]] = 100
+            peer_map = OccupancyGrid(header=m.header, info=m.info)
+            peer_map.data = array.array('b', navigation.tobytes())
+            publisher.publish(peer_map)
 
     def pose(self,m):
         data=json.loads(m.data);self.last_pose=time.monotonic()
@@ -177,6 +227,13 @@ class Runtime(Node):
             if r['nav_status']=='work_area':self.versions.pop(i,None)
         if self.versions.get(i)!=version:
             if i in self.handles:
+                if self.course and not self.course_real:
+                    # Cancel acknowledgement can precede the old goal's result.
+                    # Keep the handle until done() so the next goal cannot be
+                    # canceled or marked arrived by the previous Nav2 action.
+                    self.sending.add(i)
+                    self.handles[i].cancel_goal_async()
+                    return Status.RUNNING
                 handle=self.handles.pop(i);self.sending.add(i)
                 def cancelled(_):self.sending.discard(i)
                 handle.cancel_goal_async().add_done_callback(cancelled)
@@ -195,7 +252,9 @@ class Runtime(Node):
                 if not h.accepted:self.engine.failed(i,version);return
                 self.handles[i]=h;r['nav_status']='navigating'
                 def done(f):
-                    if self.handles.get(i) is h:self.handles.pop(i,None)
+                    if self.handles.get(i) is h:
+                        self.handles.pop(i,None)
+                        self.sending.discard(i)
                     if r['version']!=version:return
                     try:status=f.result().status
                     except Exception:status=6
@@ -235,8 +294,14 @@ class Runtime(Node):
         if self.perception and now-self.perception_at>=3.:
             self.perception_at=now
             if self.perception.update(self.engine.robots):self.publish_map()
-        if not self.started and self.fresh()==Status.SUCCESS and all(self.nav_states) and all(self.nav_ready(i) for i in range(len(self.nav_clients))):
-            self.started=True;self.engine.phase='RUNNING';self.get_logger().info('All configured Nav2 servers ready; city mission started')
+        if not self.started:
+            if self.manual_start:
+                phase='WAITING_FOR_START' if self.fleet_ready() else 'PREPARING'
+                if phase!=self.engine.phase and phase=='WAITING_FOR_START':
+                    self.get_logger().info('2단계 준비 완료. /disaster/phase2/start 호출 대기 중입니다.')
+                self.engine.phase=phase
+            elif self.fleet_ready():
+                self.begin_mission()
         if self.started and self.engine.phase=='RUNNING':
             if self.fresh()==Status.SUCCESS:
                 self.engine.advance(dt);self.team.tick()
@@ -254,6 +319,19 @@ class Runtime(Node):
         self.pub_at=now;obs=self.engine.observe();obs['team_bt']=self.team.snapshot()
         obs['readiness']=dict(nav_active=self.nav_states,pose_age_s=time.monotonic()-self.last_pose,
                               action_servers=[self.nav_ready(i) for i in range(len(self.nav_clients))])
+        if self.course:
+            obs['readiness']['scan_age_s']=[round(time.monotonic()-t,3) if math.isfinite(t) else None for t in self.sensors.last]
+            obs['readiness']['scan_pending']=[len(q) for q in self.sensors.pending]
+            for r in self.engine.robots:
+                i=r['id']
+                identity='실제' if self.course_real and i==0 else '가상'
+                activity=self.search.activity(r)
+                if self.started and self.engine.phase=='RUNNING' and self.fresh()!=Status.SUCCESS:
+                    activity='센서·위치 갱신 대기'
+                obs['robots'][i].update(identity=identity,activity=activity)
+                if self.last_activities.get(i)!=activity:
+                    self.get_logger().info(f"[리모 {i+1} · {identity}] {activity}")
+                    self.last_activities[i]=activity
         if self.physical:obs['physical_status']={**self.physical.link.status,'fault':self.physical.fault,'world_bounds':self.physical.config['physical_bounds']}
         obs['robot_bts']=[t.snapshot() for t in self.robot_trees]
         if hasattr(self.policy,'tree'):
@@ -288,16 +366,33 @@ class Runtime(Node):
             m=Marker();m.header.frame_id='map';m.ns='robots';m.id=r['id'];m.type=Marker.ARROW;m.action=Marker.ADD
             m.pose.position.x=float(r['xy'][0]);m.pose.position.y=float(r['xy'][1]);m.pose.position.z=.2
             m.pose.orientation.z=math.sin(r['yaw']/2);m.pose.orientation.w=math.cos(r['yaw']/2)
-            m.scale.x=.6;m.scale.y=.25;m.scale.z=.2;m.color.r=.3;m.color.g=.65;m.color.b=.9;m.color.a=1.;markers.markers.append(m)
+            m.scale.x=.6;m.scale.y=.25;m.scale.z=.2;m.color.a=1.
+            m.color.r,m.color.g,m.color.b=((.1,.85,1.) if r['id']==0 else (.9,.2,.8)) if self.course else (.3,.65,.9)
+            markers.markers.append(m)
         for key,j in obs['tasks'].items():
             m=Marker();m.header.frame_id='map';m.ns='tasks';m.id=int(key);m.type=Marker.TEXT_VIEW_FACING;m.action=Marker.ADD
+            if self.course and j['kind']=='person' and j['state']=='done':
+                m.action=Marker.DELETE
+                markers.markers.append(m)
+                continue
             m.pose.position.x=float(j['xy'][0]);m.pose.position.y=float(j['xy'][1]);m.pose.position.z=.8;m.pose.orientation.w=1.
             m.scale.z=.4;m.color.r=.2;m.color.g=.6;m.color.b=.2;m.color.a=1.
-            m.text=f"{j['kind']} {100*j['progress_s']/j['seconds']:.0f}% ({j['working']}/{j['minimum']})";markers.markers.append(m)
+            crew=j['working']
+            if self.course:
+                crew=j['minimum'] if j['state']=='done' else j['arrived']
+            m.text=f"{j['kind']} {100*j['progress_s']/j['seconds']:.0f}% ({crew}/{j['minimum']})"
+            if j.get('escalated') and j['state']=='paused':
+                m.text += ' SUPPORT NEEDED'
+                m.color.r,m.color.g,m.color.b=1.,.4,.15
+            markers.markers.append(m)
         for key,j in obs['tasks'].items():
             radius=j.get('work_zone_radius')
             if radius is None:continue
             m=Marker();m.header.frame_id='map';m.ns='work_areas';m.id=int(key);m.type=Marker.LINE_LIST
+            if self.course and j['kind']=='person' and j['state']=='done':
+                m.action=Marker.DELETE
+                markers.markers.append(m)
+                continue
             m.pose.orientation.w=1.;m.scale.x=.035;m.color.r=.65;m.color.g=.45;m.color.b=.2;m.color.a=.6
             for cx,cy in j['work_positions']:
                 for k in range(32):
@@ -339,7 +434,8 @@ def main():
         if node.course and rclpy.ok():
             for handle in node.handles.values():handle.cancel_goal_async()
         if node.physical:node.physical.close()
-        for pub in node.stops:pub.publish(Twist())
+        if rclpy.ok():
+            for pub in node.stops:pub.publish(Twist())
         node.destroy_node()
         if rclpy.ok():rclpy.shutdown()
 

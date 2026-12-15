@@ -27,10 +27,13 @@ def render_panel(task, path):
     d.rounded_rectangle((20,62,620,91),radius=8,fill=(69,77,84,255))
     if percent:d.rounded_rectangle((20,62,20+6*percent,91),radius=7,fill=accent)
     status='COMPLETE' if state=='done' else f'{rate:.1f}x'
-    d.text((20,107),f'Crew {crew} / {task["minimum"]} required',font=body,fill='white')
+    crew_text=(f"Completed by {task['minimum']} LIMOs" if state=='done' and task.get('require_assigned_slot')
+               else f'Crew {crew} / {task["minimum"]} required')
+    d.text((20,107),crew_text,font=body,fill='white')
     d.text((620,107),status,font=title,fill=accent,anchor='ra')
     detail=('Task finished' if state=='done' else
             f'Working | assigned {assigned} | max {task["maximum"]}' if rate else
+            'Fire grew | support needed' if task.get('escalated') else
             f'Waiting for crew | assigned {assigned}')
     d.text((20,164),detail,font=body,fill=(190,200,207,255))
     # Webots textures use power-of-two dimensions; UV mapping preserves panel aspect.

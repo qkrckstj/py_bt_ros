@@ -36,29 +36,41 @@ class ScanInput:
 
     def update(self):
         for i,queue in enumerate(self.pending):
-            if not queue:continue
-            msg=queue[0]
-            stamp=Time.from_msg(msg.header.stamp)
             clock=self.wall if self.real and i==0 else self.node.get_clock()
-            age=(clock.now().nanoseconds-stamp.nanoseconds)/1e9
-            if not -.1<=age<=.8:
+            # Scan and timer both run at 10 Hz. Drain expired startup scans in
+            # one tick, or an old scan without a TF can keep the queue stuck.
+            while queue:
+                msg=queue[0]
+                stamp=Time.from_msg(msg.header.stamp)
+                age=(clock.now().nanoseconds-stamp.nanoseconds)/1e9
+                if not -.1<=age<=.8:
+                    queue.popleft()
+                    continue
+                try:
+                    laser=planar(self.buffer.lookup_transform('map',msg.header.frame_id,stamp))
+                    base=planar(self.buffer.lookup_transform('map',self.real_base if self.real and i==0 else f'robot{i+1}/base_link',stamp))
+                except TransformException:
+                    if len(queue)==1:break
+                    queue.popleft()
+                    continue
                 queue.popleft()
-                continue
-            try:
-                laser=planar(self.buffer.lookup_transform('map',msg.header.frame_id,stamp))
-                base=planar(self.buffer.lookup_transform('map',self.real_base if self.real and i==0 else f'robot{i+1}/base_link',stamp))
-            except TransformException:
-                continue
-            queue.popleft()
-            self.node.grid.scan(laser,msg.ranges,msg.angle_min,msg.angle_increment,msg.range_min,msg.range_max)
-            self.last[i]=time.monotonic()
-            if self.real and i==0:
-                speed=0.
-                if self.pose and stamp.nanoseconds>self.pose[0]:
-                    speed=math.dist(base[:2],self.pose[1][:2])*1e9/(stamp.nanoseconds-self.pose[0])
-                self.pose=(stamp.nanoseconds,base)
-                self.node.engine.pose(0,base[:2],base[2],speed)
-                self.node.physical_pub.publish(String(data=json.dumps(dict(valid=True,pose=base))))
+                self.fuse(i,msg,stamp,laser,base)
+                break
         if self.node.get_clock().now().nanoseconds/1e9-self.node.perception_at>=.5:
             self.node.perception_at=self.node.get_clock().now().nanoseconds/1e9
             self.node.publish_map()
+
+    def fuse(self,i,msg,stamp,laser,base):
+        peer=self.node.engine.robots[1-i]
+        peer_stamp=self.last[0] if self.real and i==1 else self.node.last_pose
+        peer_xy=peer['xy'] if peer['ready'] and time.monotonic()-peer_stamp<.5 else None
+        self.node.grid.scan(laser,msg.ranges,msg.angle_min,msg.angle_increment,msg.range_min,msg.range_max,
+                            peer_xy=peer_xy, robot_id=i)
+        self.last[i]=time.monotonic()
+        if self.real and i==0:
+            speed=0.
+            if self.pose and stamp.nanoseconds>self.pose[0]:
+                speed=math.dist(base[:2],self.pose[1][:2])*1e9/(stamp.nanoseconds-self.pose[0])
+            self.pose=(stamp.nanoseconds,base)
+            self.node.engine.pose(0,base[:2],base[2],speed)
+            self.node.physical_pub.publish(String(data=json.dumps(dict(valid=True,pose=base))))

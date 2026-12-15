@@ -35,7 +35,15 @@ def main():
         physical.clear();physical.update(json.loads(m.data));physical['received']=time.monotonic()
     node.create_subscription(String,'/disaster/physical_pose',physical_pose,10)
     lasers=[r.getFromProtoDef('EXPLORATION_LIDAR') for r in robots]
+    badges=[]
     if cfg.get('course_search'):
+        for i,color in enumerate(['0.1 0.85 1','0.9 0.2 0.8']):
+            world.getRoot().getField('children').importMFNodeFromString(-1,
+                f'DEF LIMO_BADGE_{i} Transform {{ children [ Shape {{ appearance PBRAppearance {{ emissiveColor {color} }} geometry Sphere {{ radius .055 }} }} ] }}')
+            badge=world.getFromDef(f'LIMO_BADGE_{i}')
+            for laser in lasers:
+                if laser:badge.setVisibility(laser,False)
+            badges.append(badge.getField('translation'))
         for i in range(len(cfg['tasks'])):
             incident=world.getFromDef(f'INCIDENT_{i}')
             for laser in lasers:
@@ -60,6 +68,7 @@ def main():
             p=physical['pose'];robots[0].getField('translation').setSFVec3f([p[0],p[1],.145]);robots[0].getField('rotation').setSFRotation([0.,0.,1.,p[2]])
         for i,r in enumerate(robots):
             p=r.getPosition();mat=r.getOrientation();yaw=math.atan2(mat[3],mat[0]);vel=r.getVelocity()
+            if badges:badges[i].setSFVec3f([p[0],p[1],p[2]+.29])
             poses.append(dict(xy=p[:2],yaw=yaw,speed=math.hypot(vel[0],vel[1]),velocity=vel[:2]))
             if i in odom and not (i==0 and os.environ.get('COURSE_REAL_DDS')=='1'):
                 o=odom[i];q=o.pose.pose.orientation;oy=2*math.atan2(q.z,q.w);a=yaw-oy
@@ -78,6 +87,21 @@ def main():
         world.setLabel(1,f"{observation.get('phase','PREPARING')} | {observation.get('time_s',0):.0f}s | {observation.get('policy','Preparing policy')}",.02,.065,.029,0xFFFFFF,0,'Arial')
         complete=sum(t['state']=='done' for t in observation.get('tasks',{}).values())
         world.setLabel(2,f"Tasks complete {complete}/{len(cfg['tasks'])} | fire workload grows until suppression",.02,.105,.024,0xFFFFFF,0,'Arial')
+        if badges:
+            world.setLabel(0,'LIMO | Outdoor search',.02,.02,.035,0xFFFFFF,0,'Arial')
+            world.setLabel(2,f'Outdoor tasks | Completed {complete}/{len(cfg["tasks"])}',.02,.105,.024,0xFFFFFF,0,'Arial')
+            real=os.environ.get('CITY_MR')=='1'
+            world.setLabel(3,'LIMO 1 | '+('REAL (live twin)' if real and physical.get('valid') and time.monotonic()-physical.get('received',0)<1 else 'REAL (waiting for pose)' if real else 'SIM (hardware start)'),.02,.145,.028,0x19D9FF,0,'Arial')
+            world.setLabel(4,'LIMO 2 | '+'VIRTUAL',.02,.185,.028,0xE633CC,0,'Arial')
+            fires=[j for j in observation.get('tasks',{}).values() if j['kind']=='fire']
+            fire=next((j for j in fires if j['state']!='done'), fires[-1] if fires else None)
+            if fire:
+                status=('COMPLETE' if fire['state']=='done' else
+                        'EXTINGUISHING' if fire['state']=='working' else
+                        'FIRE GREW - SUPPORT NEEDED' if fire.get('escalated') else 'ASSEMBLING')
+                crew=fire['minimum'] if fire['state']=='done' else fire['arrived']
+                world.setLabel(5,f"FIRE | {crew}/{fire['minimum']} | {status} | {100*fire['progress_s']/fire['seconds']:.0f}%",
+                               .02,.23,.032,0xFF8A60 if fire.get('escalated') and fire['state']=='paused' else 0xFFD77A,0,'Arial')
         if os.environ.get('CITY_MR')=='1' and not cfg.get('course_search'):
             bounds=cfg['robot_goal_bounds']['0'];size=f'{bounds[2]-bounds[0]:.2f} x {bounds[3]-bounds[1]:.2f} m'
             world.setLabel(3,'MR ROBOT 1 | '+size+' | 1:1 | '+('CONNECTED' if physical.get('valid') else 'WAITING REAL POSE'),.02,.145,.023,0xA9D5B5,0,'Arial')
@@ -91,7 +115,7 @@ def main():
                 movie_speed=max(1,int(os.environ.get('CITY_RECORDING_SPEED','4')))
                 world.movieStartRecording(str(media/f'webots_full_{movie_speed}x.mp4'),1920,1080,0,85,movie_speed,True)
                 recording=True;recorded=True
-            event=next((e for e in reversed(observation.get('events',[])) if e['kind'] in ('started','completed','team_released')),None)
+            event=next((e for e in reversed(observation.get('events',[])) if e['kind'] in ('started','fire_escalated','resumed','completed','team_released')),None)
             signature=json.dumps(event,sort_keys=True) if event else ''
             if phase=='RUNNING' and (elapsed-last_shot>=15. or (signature and signature!=last_event_shot)):
                 tag=(event['kind']+'_'+str(event.get('task','team'))) if signature!=last_event_shot and event else 'overview'
@@ -111,11 +135,25 @@ def main():
                 if os.environ.get('CITY_EXIT_AFTER_RECORDING')=='1':
                     world.simulationQuit(0)
         for key,task in observation.get('tasks',{}).items():
-            if cfg.get('course_search') and task['state']=='done':
-                incident=world.getFromDef('INCIDENT_'+key)
-                if incident:incident.remove()
+            if cfg.get('course_search') and task['state']=='done' and task['kind']=='person':
+                for prefix in ('INCIDENT_', 'TASK_'):
+                    marker=world.getFromDef(prefix+key)
+                    if marker:marker.remove()
+                visuals.pop(key,None)
+                continue
             signature=panel_values(task)
             if key in visuals and visuals[key]['signature']==signature:continue
+            if cfg.get('course_search') and task['kind']=='fire':
+                incident=world.getFromDef('INCIDENT_'+key)
+                if incident and task['state']=='done':
+                    incident.remove()
+                elif incident and task.get('escalated'):
+                    flame=world.getFromDef('FLAME_'+key)
+                    flame_pose=world.getFromDef('FLAME_POSE_'+key)
+                    if flame and flame_pose:
+                        flame.getField('bottomRadius').setSFFloat(.216)
+                        flame.getField('height').setSFFloat(.576)
+                        flame_pose.getField('translation').setSFVec3f([0.,0.,.288])
             x,y=task['xy']
             old=visuals.get(key,{})
             revision=old.get('revision',0)+1
