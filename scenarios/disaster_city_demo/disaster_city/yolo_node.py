@@ -2,12 +2,11 @@
 import json
 import os
 from pathlib import Path
-import sys
+import argparse
 
 os.environ.setdefault('YOLO_CONFIG_DIR', str(Path(__file__).parent / 'runtime/yolo'))
 
 import cv2
-import time
 import numpy as np
 import rclpy
 from rclpy.node import Node
@@ -37,8 +36,8 @@ class DisasterModels:
             raise ValueError('Facility model is missing required classes')
 
     @staticmethod
-    def predict(model, bgr, confidence=.35):
-        result = model.predict(bgr, imgsz=320, conf=confidence, device='cpu', verbose=False)[0]
+    def predict(model, bgr, confidence=.35, imgsz=320):
+        result = model.predict(bgr, imgsz=imgsz, conf=confidence, device='cpu', verbose=False)[0]
         return [(model.names[int(i)], tuple(box), float(score))
                 for i, box, score in zip(result.boxes.cls.tolist(),
                                          result.boxes.xyxyn.tolist(),
@@ -55,21 +54,33 @@ class DisasterModels:
         return boxes
 
 
+class CourseModel:
+    thresholds = {'person': .5, 'fire': .5}
+
+    def __init__(self, weights):
+        self.model = YOLO(weights)
+        if set(self.model.names.values()) != set(self.thresholds):
+            raise ValueError('Expected the work course person and fire model')
+
+    def detect(self, bgr):
+        return DisasterModels.predict(self.model, bgr, min(self.thresholds.values()), imgsz=224)
+
+
 class Detector(Node):
-    def __init__(self, weights, robots, facilities=None, sinkhole=None):
+    def __init__(self, weights, robots, facilities=None, sinkhole=None, *, course=False, first_robot=0):
         super().__init__('disaster_yolo')
-        self.models = DisasterModels(weights, facilities, sinkhole)
+        self.models = CourseModel(weights) if course else DisasterModels(weights, facilities, sinkhole)
         self.publisher = self.create_publisher(String, '/disaster/yolo_confirmed', 10)
         thresholds = {**THRESHOLDS, **dict.fromkeys(FACILITIES, .35)}
         if sinkhole:
             thresholds["sinkhole"] = SINKHOLE_CONFIDENCE
-        self.tracks = [Confirmation(thresholds) for _ in range(robots)]
+        self.tracks = [Confirmation(self.models.thresholds if course else thresholds) for _ in range(robots)]
         self.preview_dir=Path(__file__).parent/'runtime/cameras'
         self.preview_dir.mkdir(exist_ok=True)
         for old in self.preview_dir.glob('robot*.jpg'):
             old.unlink()
         self.pending = {}
-        for robot in range(robots):
+        for robot in range(first_robot, robots):
             self.create_subscription(Image, f'/robot{robot+1}/disaster_rgb',
                                      lambda msg, i=robot: self.pending.__setitem__(i, msg),
                                      qos_profile_sensor_data)
@@ -98,10 +109,17 @@ class Detector(Node):
 
 
 def main():
-    weights, count, *facilities = sys.argv[1:]
+    parser = argparse.ArgumentParser()
+    parser.add_argument('weights')
+    parser.add_argument('robots', type=int)
+    parser.add_argument('facilities', nargs='?')
+    parser.add_argument('sinkhole', nargs='?')
+    parser.add_argument('--course', action='store_true')
+    parser.add_argument('--first-robot', type=int, default=0)
+    args = parser.parse_args()
     torch.set_num_threads(3)
     rclpy.init(args=[])
-    node = Detector(weights, int(count), *facilities)
+    node = Detector(**vars(args))
     try:
         rclpy.spin(node)
     finally:

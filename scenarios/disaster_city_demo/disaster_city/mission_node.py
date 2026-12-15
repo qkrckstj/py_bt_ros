@@ -3,6 +3,7 @@ import os
 import json
 import math
 from pathlib import Path
+from collections import deque
 import time
 import rclpy
 from rclpy.node import Node
@@ -47,6 +48,9 @@ class Runtime(Node):
         from .plugins import load_policy
         self.truth=CityGrid(profile/'truth.pgm') if self.cfg.get('prior_excludes_incidents') else self.grid
         if os.environ.get('CITY_YOLO')=='1':self.cfg.update(tasks_known=False,yolo_discovery=True)
+        if self.course and self.cfg.get('yolo_discovery'):
+            self.cfg['camera_robots'] = list(range(int(self.course_real), len(self.cfg['starts'])))
+            self.camera_poses = deque(maxlen=100)
         self.engine=Mission(self.cfg,self.grid,self.truth)
         if self.cfg.get('yolo_discovery'):
             self.create_subscription(String,'/disaster/yolo_confirmed',self.detected,10)
@@ -164,11 +168,26 @@ class Runtime(Node):
         if self.engine.phase!='RUNNING' or time.monotonic()-self.last_pose>1.:return
         try:
             d=json.loads(message.data);robot=d['robot'];kind=d['kind']
-            age=self.get_clock().now().nanoseconds/1e9-float(d['stamp'])
-            if not isinstance(robot,int) or not 0<=robot<len(self.engine.robots) or kind not in TASK_KIND or not 0<=age<=1.5:return
-            index=associate(self.engine,kind,robot,float(d['center']))
+            stamp=float(d['stamp'])
+            age=self.get_clock().now().nanoseconds/1e9-stamp
+            if not isinstance(robot,int) or not 0<=robot<len(self.engine.robots) or not 0<=age<=1.5:return
+            if self.course:
+                if (robot not in self.cfg['camera_robots'] or not self.search.exited(robot)
+                        or kind not in {'person','fire'} or not self.camera_poses):
+                    return
+                pose_time, poses = min(self.camera_poses, key=lambda entry: abs(entry[0]-stamp))
+                if abs(pose_time-stamp) > .15:
+                    return
+                index=associate(self.engine,kind,robot,float(d['center']),pose=poses[robot],course=True)
+            elif kind in TASK_KIND:
+                index=associate(self.engine,kind,robot,float(d['center']))
+            else:
+                return
         except (KeyError,TypeError,ValueError):return
-        if index is not None and self.engine.discover(index,'yolo',robot):self.plan_at=-1e9
+        if index is not None and self.engine.discover(index,'yolo',robot):
+            self.plan_at=-1e9
+            if self.course:
+                self.search.next_decision=self.engine.time
 
     def publish_map(self):
         m=OccupancyGrid();m.header.frame_id='map';m.header.stamp=self.get_clock().now().to_msg()
@@ -190,6 +209,8 @@ class Runtime(Node):
 
     def pose(self,m):
         data=json.loads(m.data);self.last_pose=time.monotonic()
+        if self.course and self.cfg.get('yolo_discovery'):
+            self.camera_poses.append((data['time_s'], data['robots']))
         for i,r in enumerate(data['robots']):
             if (self.physical or self.course_real) and i==0:continue
             self.engine.pose(i,r['xy'],r['yaw'],r['speed'])

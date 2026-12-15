@@ -35,14 +35,17 @@ def main():
         physical.clear();physical.update(json.loads(m.data));physical['received']=time.monotonic()
     node.create_subscription(String,'/disaster/physical_pose',physical_pose,10)
     lasers=[r.getFromProtoDef('EXPLORATION_LIDAR') for r in robots]
+    cameras = [r.getFromProtoDef('DISASTER_RGB') for i,r in enumerate(robots)
+               if os.environ.get('CITY_YOLO') == '1' and cfg.get('course_search')
+               and not (i == 0 and os.environ.get('CITY_MR') == '1')]
     badges=[]
     if cfg.get('course_search'):
         for i,color in enumerate(['0.1 0.85 1','0.9 0.2 0.8']):
             world.getRoot().getField('children').importMFNodeFromString(-1,
                 f'DEF LIMO_BADGE_{i} Transform {{ children [ Shape {{ appearance PBRAppearance {{ emissiveColor {color} }} geometry Sphere {{ radius .055 }} }} ] }}')
             badge=world.getFromDef(f'LIMO_BADGE_{i}')
-            for laser in lasers:
-                if laser:badge.setVisibility(laser,False)
+            for sensor in lasers + cameras:
+                if sensor:badge.setVisibility(sensor,False)
             badges.append(badge.getField('translation'))
         for i in range(len(cfg['tasks'])):
             incident=world.getFromDef(f'INCIDENT_{i}')
@@ -172,8 +175,8 @@ def main():
                   }} ] }} ] }}''')
                 marker=world.getFromDef('TASK_'+key)
                 if task.get('mr_area') or cfg.get('course_search'):marker.getField('scale').setSFVec3f([.45,.45,.45])
-                for laser in lasers:
-                    if laser:marker.setVisibility(laser,False)
+                for sensor in lasers + cameras:
+                    if sensor:marker.setVisibility(sensor,False)
                 field=world.getFromDef('TASK_TEXTURE_'+key).getField('url')
             else:
                 field=old['field'];field.setMFString(0,str(texture))

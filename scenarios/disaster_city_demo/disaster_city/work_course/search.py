@@ -77,7 +77,7 @@ class Search:
             if str(i) in m.jobs:
                 continue
             for r in m.robots:
-                if not self.exited(r['id']) or not r['ready']:
+                if r['id'] in m.cfg.get('camera_robots', ()) or not self.exited(r['id']) or not r['ready']:
                     continue
                 if task['kind']=='fire' and m.cfg.get('simulated_scan_fire_detection'):
                     seen=self.grid.scanned_by(task['xy'],r['id'])

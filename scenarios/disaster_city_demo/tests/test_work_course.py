@@ -273,3 +273,32 @@ def test_survey_candidates_are_split_between_robots(tmp_path):
         left=robot['id']==0
         sites=grid.sites(robots,[],robot_id=robot['id'],side=(split,left))
         assert sites and all((p[0]<split)==left for p in sites)
+
+
+def test_camera_robot_requires_confirmed_box_for_discovery(tmp_path):
+    from disaster_city.yolo_trigger import Confirmation, associate
+
+    cfg = build(tmp_path)
+    cfg.update(yolo_discovery=True, camera_robots=[0, 1])
+    grid = CourseMap(tmp_path/'city.pgm')
+    mission = Mission(cfg, grid)
+    search = Search(mission)
+    mission.phase = 'RUNNING'
+    target = cfg['tasks'][2]['xy']
+    pose = [target[0]-.8, target[1], 0.]
+    mission.pose(0, pose[:2], pose[2], 0.)
+    grid.scan(pose, [2.]*360, -math.pi, math.pi/180, .05, 10., robot_id=0)
+    assert grid.scanned_by(target, 0)
+    search.detect()
+    assert not mission.jobs
+
+    box = ('fire', (.43,.3,.57,.8), .95)
+    track = Confirmation({'fire': .5})
+    assert not track.update(1., [box])
+    [(kind, confirmed)] = track.update(1.4, [box])
+    center = (confirmed[0]+confirmed[2])/2
+    assert associate(mission, 'person', 0, center, course=True) is None
+    index = associate(mission, kind, 0, center, course=True)
+    assert index == 2
+    assert mission.discover(index, 'yolo', 0)
+    assert not mission.discover(index, 'yolo', 1)

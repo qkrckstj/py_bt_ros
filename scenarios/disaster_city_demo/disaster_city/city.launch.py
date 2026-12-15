@@ -29,7 +29,7 @@ def generate_launch_description():
     if cfg.get('physical_robot_index') is not None and not mr:raise ValueError('MR profile requires CITY_MR=1')
     yolo=os.environ.get('CITY_YOLO','0')=='1'
     if yolo:
-        source=source.replace('    children [','    children [\n      Camera { name "disaster_rgb" translation .15 0 .19 width 320 height 240 fieldOfView 1.25 }',1)
+        source=source.replace('    children [','    children [\n      DEF DISASTER_RGB Camera { name "disaster_rgb" translation .15 0 .19 width 320 height 240 fieldOfView 1.25 }',1)
     source=source.replace('url "meshes/',f'url "{repo}/protos/meshes/')
     source=re.sub(r'\bLidar\s*\{','DEF EXPLORATION_LIDAR Lidar {\n translation 0 0 0.20',source)
     if cfg.get('course_search'):
@@ -68,7 +68,7 @@ def generate_launch_description():
     world_path = out / ('limo_work_search.wbt' if cfg.get('course_search') else 'city_six_limo.wbt')
     world_path.write_text(world)
     if yolo:
-        (out/'.city_six_limo.wbproj').write_text('Webots Project File version R2025a\n'+''.join(
+        (out/f'.{world_path.stem}.wbproj').write_text('Webots Project File version R2025a\n'+''.join(
             f'renderingDevicePerspectives: robot{i+1}:disaster_rgb;0;0.5;0;0\n' for i in range(len(cfg['starts']))))
     webots=WebotsLauncher(world=str(world_path),gui=True,mode=os.environ.get('CITY_WEBOTS_MODE','realtime'),port=port,ros2_supervisor=True)
     observer=ExecuteProcess(cmd=[str(Path(get_webots_home())/'webots-controller'),'--robot-name=city_observer','--port='+port,str(root/'supervisor.py')],output='screen')
@@ -130,16 +130,22 @@ def generate_launch_description():
         actions.append(TimerAction(period=5.+5.*i,actions=nodes))
     actions.append(TimerAction(period=5.*len(cfg['starts'])+15.,actions=[ExecuteProcess(cmd=['python3','-m','webots_ros2_limo.exploration_startup','--ros-args','-p','include_slam:=false','-p','robots:=['+','.join(f'robot{i+1}' for i in range(len(cfg['starts'])) if not (mr and i==0))+']'],output='screen')]))
     if yolo:
-        weights=[root/'models'/name for name in ('disaster_yolo.pt','disaster_facilities.pt','disaster_sinkhole.pt')]
+        count = str(len(cfg['starts']))
+        if cfg.get('course_search'):
+            weights = [root/'models/work_course_yolo.pt']
+            arguments = [str(weights[0]), count, '--course', '--first-robot', '1' if mr else '0']
+        else:
+            weights = [root/'models'/name for name in ('disaster_yolo.pt','disaster_facilities.pt','disaster_sinkhole.pt')]
+            arguments = [str(weights[0]), count, str(weights[1]), str(weights[2])]
         for path in weights:
             if not path.is_file():raise FileNotFoundError(path)
         vision=ExecuteProcess(cmd=[os.environ.get('CITY_YOLO_PYTHON',str(Path.home()/'.venvs/human-yolo/bin/python')),
-            '-m','disaster_city.yolo_node',str(weights[0]),str(len(cfg['starts'])),str(weights[1]),str(weights[2])],output='screen')
+            '-m','disaster_city.yolo_node', *arguments],output='screen')
         actions.extend([vision,RegisterEventHandler(OnProcessExit(target_action=vision,on_exit=[EmitEvent(event=Shutdown(reason='City YOLO ended'))]))])
     actions.append(ExecuteProcess(cmd=['python3','-m','disaster_city.peer_guard','--ros-args','-p',f"robots:={len(cfg['starts'])}"],output='screen'))
     runtime=ExecuteProcess(cmd=[os.environ.get('CITY_RUNTIME_PYTHON','python3'),'-m','disaster_city.mission_node','--ros-args','-p','use_sim_time:=true'],output='screen')
     if yolo:
-        actions.append(ExecuteProcess(cmd=['python3','-m','disaster_city.camera_viewer'],output='screen'))
+        actions.append(ExecuteProcess(cmd=['python3','-m','disaster_city.camera_viewer', str(len(cfg['starts'])), '1' if mr else '0'],output='screen'))
     if os.environ.get('CITY_BT_WINDOW','1')=='1':
         actions.append(ExecuteProcess(cmd=['python3','-m','disaster_city.bt_viewer'],output='screen'))
     if os.environ.get('CITY_TASK_WINDOW','0')=='1':
