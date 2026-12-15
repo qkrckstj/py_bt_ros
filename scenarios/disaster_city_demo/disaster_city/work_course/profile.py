@@ -8,11 +8,17 @@ from pathlib import Path
 import numpy as np
 import yaml
 from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_edt
+
+from . import PEER_MAP_RADIUS
 
 ROOT = Path(__file__).resolve().parents[4]
 COURSE = ROOT / 'simulation/webots_ros2_limo'
 ASSETS = COURSE / 'resource/work_course'
 OUTPUT = Path(__file__).resolve().parents[1] / 'runtime/work_course'
+DOOR_START = (.78, .075)
+FOLLOWER_START = (1.45, .54)
+DOOR_YAW = math.atan2(.05 - DOOR_START[1], .39 - DOOR_START[0])
 
 
 def fire_task(xy, seconds):
@@ -29,7 +35,22 @@ def room_mask(size):
     return np.asarray(room)
 
 
-def build(output=OUTPUT, *, real=False, phase2=False):
+def stage_follower(real_xy, room, image, x, y, resolution):
+    # Keep the waiting robot's navigation keep-out clear of the actual start.
+    separation = PEER_MAP_RADIUS + .22
+    if math.dist(real_xy, FOLLOWER_START) >= separation:
+        return list(FOLLOWER_START)
+    clearance = distance_transform_edt(image > 240) * resolution
+    cells = room & (clearance >= .24)
+    cells &= np.hypot(x - real_xy[0], y - real_xy[1]) >= separation
+    cells &= np.hypot(x - DOOR_START[0], y - DOOR_START[1]) >= separation
+    if not cells.any():
+        raise ValueError('실물 출발 자세와 분리된 가상 리모 대기 위치를 찾지 못했습니다.')
+    candidates = np.column_stack((x[cells], y[cells]))
+    return candidates[np.argmin(np.linalg.norm(candidates - FOLLOWER_START, axis=1))].tolist()
+
+
+def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None):
     output.mkdir(parents=True, exist_ok=True)
     meta = yaml.safe_load((ASSETS / 'map.yaml').read_text())
     image = Image.open(ASSETS / meta['image']).convert('L')
@@ -80,13 +101,19 @@ def build(output=OUTPUT, *, real=False, phase2=False):
                discovery_radius=.8, slots=1, course_search=True,
                simulated_scan_fire_detection=not real, survey_split_x=cx)
     if phase2:
-        door_start = [.78, .075]
-        follower_start = [1.45, .54]
+        door_start = list(DOOR_START)
+        follower_start = list(FOLLOWER_START)
+        door_yaw = DOOR_YAW
+        if real and prepared_pose is not None:
+            door_start = list(prepared_pose[:2])
+            door_yaw = prepared_pose[2]
+            follower_start = stage_follower(door_start, room, np.asarray(image), x, y, resolution)
+            cfg['phase2_prepared_pose'] = list(prepared_pose)
         cfg.update(phase2_manual_start=True, starts_outside=False,
                    starts=[door_start, follower_start],
-                   start_yaws=[math.atan2(.05-door_start[1], .39-door_start[0]),
+                   start_yaws=[door_yaw,
                                math.atan2(door_start[1]-follower_start[1], door_start[0]-follower_start[0])],
-                   charge_xy=door_start)
+                   charge_xy=list(DOOR_START))
     (output/'scenario.json').write_text(json.dumps(cfg, indent=2))
     world = (COURSE/'worlds/limo_work.wbt').read_text().split('DEF LIMO LimoFourDiff')[0]
     world = world.replace('EXTERNPROTO "../protos/LimoFourDiff.proto"', '')

@@ -1,6 +1,7 @@
 """Shared mission BT for Webots, mixed reality, and scan-replay evaluation."""
 import math
 from webots_ros2_limo.exploration_bt import Leaf, sequence, Status
+from . import EXIT_ARRIVAL_RADIUS
 from .policy import CoursePPO
 
 
@@ -28,6 +29,10 @@ class Search:
     def exited(self,i):
         return self.exit_steps[i]==len(self.exit_routes[i])
 
+    def next_exit_waypoint(self, i, xy):
+        return next((point for point in self.exit_routes[i][self.exit_steps[i]:]
+                     if math.dist(xy, point) > EXIT_ARRIVAL_RADIUS), None)
+
     def leave_room(self):
         m=self.mission
         for i in self.exit_order:
@@ -41,7 +46,7 @@ class Search:
                     col,row=self.grid.cell(r['xy'])
                     outside=(x<=.39 and y>=.42 and not self.grid.room[row,col]
                              and self.grid.pixels[row,col]>240)
-                if outside or math.dist(r['xy'],p)<=.14:
+                if outside or math.dist(r['xy'],p)<=EXIT_ARRIVAL_RADIUS:
                     self.exit_steps[i]+=1
                     m.assign(i,'idle')
                     if self.exited(i):

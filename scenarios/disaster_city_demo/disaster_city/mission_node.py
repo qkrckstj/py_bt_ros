@@ -23,6 +23,7 @@ from webots_ros2_limo.exploration_bt import Leaf,sequence,Status
 from .engine import Mission
 from .grid import CityGrid
 from .policy import Baseline
+from .work_course import PEER_MAP_RADIUS
 
 ROOT=Path(__file__).resolve().parent
 
@@ -35,6 +36,8 @@ class Runtime(Node):
         self.course = self.cfg.get('course_search',False)
         self.course_real = self.course and os.environ.get('CITY_MR')=='1'
         self.manual_start = self.course and self.cfg.get('phase2_manual_start', False)
+        if self.course_real:
+            self.replica_pose = (self.cfg['starts'][0], self.cfg.get('start_yaws', [math.pi/2])[0])
         if self.course:
             from .work_course.mapping import CourseMap
             self.grid=CourseMap(profile/'city.pgm')
@@ -68,7 +71,7 @@ class Runtime(Node):
             else:
                 self.get_logger().info('방 안 사람 구조·화재 진화 완료. 두 리모가 문 밖에서 수색을 시작합니다.')
             self.policy=self.search.policy
-            self.sensors=ScanInput(self,self.course_real)
+            self.sensors=ScanInput(self,self.course_real,track_real_pose=self.course_real and self.manual_start)
         else:
             self.policy=load_policy(self.grid,self.cfg,
                 allocator=os.environ.get('CITY_ALLOCATOR'), model=os.environ.get('CITY_PPO_MODEL'))
@@ -108,8 +111,17 @@ class Runtime(Node):
         self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_ready(i) else Status.RUNNING),
                           Leaf('ExecuteSurveyWorkOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
         self.engine_tick_at=-1e9
+        self.preparation=None
+        self.last_prepare_problem=''
         if self.manual_start:
             self.start_service=self.create_service(Trigger,'/disaster/phase2/start',self.start_phase2)
+            if self.course_real:
+                from .work_course.phase2_preparation import Phase2Preparation
+                self.preparation=Phase2Preparation(self,os.getenv('COURSE_REAL_NAV','/navigate_to_pose'))
+                prepared=self.cfg.get('phase2_prepared_pose')
+                if prepared is not None:
+                    self.preparation.capture(tuple(prepared),self.search.next_exit_waypoint(0,prepared[:2]))
+                self.prepare_service=self.create_service(Trigger,'/disaster/phase2/prepare',self.prepare_phase2)
         self.create_timer(.2,self.tick)
         if self.course_real:
             self.create_timer(.2,self.course_watchdog,clock=Clock(clock_type=ClockType.STEADY_TIME))
@@ -119,19 +131,66 @@ class Runtime(Node):
         return (self.fresh()==Status.SUCCESS and all(self.nav_states)
                 and all(self.nav_ready(i) for i in range(len(self.nav_clients))))
 
+    def prepare_phase2(self, _request, response):
+        if self.started:
+            response.message='2단계는 이미 주행 중입니다.'
+            return response
+        reading, problem=self.sensors.latest_real_pose()
+        if reading is None:
+            self.preparation.capture(None)
+            response.message=problem
+            return response
+        _,pose=reading
+        target=self.search.next_exit_waypoint(0,pose[:2])
+        self.preparation.capture(pose,target)
+        response.success=True
+        response.message=(f'실물 출발 자세 저장: x={pose[0]:.3f}, y={pose[1]:.3f}, '
+                          f'yaw={math.degrees(pose[2]):.1f}°. 출구 경로를 확인합니다.')
+        return response
+
+    def mixed_start_problem(self):
+        reading, problem=self.sensors.latest_real_pose()
+        if reading is None:
+            return problem
+        problem=self.preparation.pose_problem(reading[1])
+        if problem:
+            return problem
+        now=time.monotonic()
+        for i,topic in enumerate(self.sensors.topics):
+            if now-self.sensors.received[i]>1.:
+                return f'{topic} 스캔 미수신.'
+            if now-self.sensors.last[i]>1.:
+                return self.sensors.scan_error[i] or f'{topic} 스캔의 공유 지도 반영 대기.'
+        if self.fresh()!=Status.SUCCESS:
+            return '실물 또는 Webots 자세 갱신 대기.'
+        for i in range(len(self.nav_clients)):
+            if not self.nav_states[i]:
+                return f'리모 {i+1} bt_navigator 비활성 또는 미연결.'
+            if not self.nav_ready(i):
+                return f'리모 {i+1} NavigateToPose 서버 미연결.'
+        if self.engine.robots[0]['speed']>=.045:
+            return '실물 리모가 정지할 때까지 대기.'
+        return ''
+
     def start_phase2(self, _request, response):
         if self.started:
             response.message='2단계는 이미 시작됐습니다.'
             return response
-        if not self.fleet_ready():
+        if self.preparation is not None:
+            problem=self.mixed_start_problem() or self.preparation.path_problem()
+            if problem:
+                response.message=problem
+                return response
+        elif not self.fleet_ready():
             response.message='아직 시작할 수 없습니다. 위치·LiDAR·Nav2가 준비되면 다시 요청하세요.'
             return response
-        lead=self.engine.robots[0]
-        error=math.remainder(lead['yaw']-self.cfg['start_yaws'][0],math.tau)
-        if (math.dist(lead['xy'],self.cfg['starts'][0])>.15
-                or abs(error)>math.radians(25) or lead['speed']>=.045):
-            response.message='리모 1을 지도 기준 문 앞 시작점에 세우고 바깥을 향하게 해주세요.'
-            return response
+        else:
+            lead=self.engine.robots[0]
+            error=math.remainder(lead['yaw']-self.cfg['start_yaws'][0],math.tau)
+            if (math.dist(lead['xy'],self.cfg['starts'][0])>.15
+                    or abs(error)>math.radians(25) or lead['speed']>=.045):
+                response.message='리모 1을 지도 기준 문 앞 시작점에 세우고 바깥을 향하게 해주세요.'
+                return response
         self.last_time=self.get_clock().now().nanoseconds/1e9
         self.begin_mission()
         response.success=True
@@ -202,7 +261,7 @@ class Runtime(Node):
             navigation = np.frombuffer(m.data, dtype=np.int8).reshape(pixels.shape).copy()
             if peer['ready']:
                 x, y = peer['xy']
-                navigation[((self.grid.x-x)**2 + (self.grid.y-y)**2 <= .53**2)[::-1]] = 100
+                navigation[((self.grid.x-x)**2 + (self.grid.y-y)**2 <= PEER_MAP_RADIUS**2)[::-1]] = 100
             peer_map = OccupancyGrid(header=m.header, info=m.info)
             peer_map.data = array.array('b', navigation.tobytes())
             publisher.publish(peer_map)
@@ -212,10 +271,15 @@ class Runtime(Node):
         if self.course and self.cfg.get('yolo_discovery'):
             self.camera_poses.append((data['time_s'], data['robots']))
         for i,r in enumerate(data['robots']):
-            if (self.physical or self.course_real) and i==0:continue
+            if self.course_real and i==0:
+                self.replica_pose=(r['xy'],r['yaw'])
+                continue
+            if self.physical and i==0:continue
             self.engine.pose(i,r['xy'],r['yaw'],r['speed'])
 
     def fresh(self):
+        if self.course_real and time.monotonic()-self.sensors.last_real_tf>1.:
+            return Status.RUNNING
         if self.course and any(time.monotonic()-t>1. for t in self.sensors.last):return Status.RUNNING
         return Status.SUCCESS if time.monotonic()-self.last_pose<1. and all(r['ready'] for r in self.engine.robots) else Status.RUNNING
 
@@ -315,9 +379,20 @@ class Runtime(Node):
         if self.perception and now-self.perception_at>=3.:
             self.perception_at=now
             if self.perception.update(self.engine.robots):self.publish_map()
+        start_problem=''
         if not self.started:
             if self.manual_start:
-                phase='WAITING_FOR_START' if self.fleet_ready() else 'PREPARING'
+                if self.preparation is None:
+                    ready=self.fleet_ready()
+                else:
+                    fleet_problem=self.mixed_start_problem()
+                    self.preparation.check(wall,fleet_problem)
+                    start_problem=fleet_problem or self.preparation.path_problem()
+                    ready=not start_problem
+                    if start_problem and start_problem!=self.last_prepare_problem:
+                        self.get_logger().info(start_problem,throttle_duration_sec=2.)
+                    self.last_prepare_problem=start_problem
+                phase='WAITING_FOR_START' if ready else 'PREPARING'
                 if phase!=self.engine.phase and phase=='WAITING_FOR_START':
                     self.get_logger().info('2단계 준비 완료. /disaster/phase2/start 호출 대기 중입니다.')
                 self.engine.phase=phase
@@ -343,6 +418,13 @@ class Runtime(Node):
         if self.course:
             obs['readiness']['scan_age_s']=[round(time.monotonic()-t,3) if math.isfinite(t) else None for t in self.sensors.last]
             obs['readiness']['scan_pending']=[len(q) for q in self.sensors.pending]
+            if self.preparation is not None:
+                pose_problem=self.sensors.real_pose_problem
+                obs['readiness'].update(
+                    prepared_pose=self.preparation.pose, exit_waypoint=self.preparation.target,
+                    exit_path_ready=self.preparation.checked, start_blocker=start_problem,
+                    real_localization=dict(
+                        state='waiting_for_tf' if pose_problem else 'live_tf', reason=pose_problem))
             for r in self.engine.robots:
                 i=r['id']
                 identity='실제' if self.course_real and i==0 else '가상'
@@ -385,8 +467,9 @@ class Runtime(Node):
             a,b,c,d=self.physical.config['physical_bounds'];m.points=[Point(x=float(x),y=float(y),z=.04) for x,y in [(a,b),(c,b),(c,d),(a,d),(a,b)]];markers.markers.append(m)
         for r in obs['robots']:
             m=Marker();m.header.frame_id='map';m.ns='robots';m.id=r['id'];m.type=Marker.ARROW;m.action=Marker.ADD
-            m.pose.position.x=float(r['xy'][0]);m.pose.position.y=float(r['xy'][1]);m.pose.position.z=.2
-            m.pose.orientation.z=math.sin(r['yaw']/2);m.pose.orientation.w=math.cos(r['yaw']/2)
+            xy,yaw=self.replica_pose if self.course_real and r['id']==0 else (r['xy'],r['yaw'])
+            m.pose.position.x=float(xy[0]);m.pose.position.y=float(xy[1]);m.pose.position.z=.2
+            m.pose.orientation.z=math.sin(yaw/2);m.pose.orientation.w=math.cos(yaw/2)
             m.scale.x=.6;m.scale.y=.25;m.scale.z=.2;m.color.a=1.
             m.color.r,m.color.g,m.color.b=((.1,.85,1.) if r['id']==0 else (.9,.2,.8)) if self.course else (.3,.65,.9)
             markers.markers.append(m)
@@ -452,6 +535,8 @@ def main():
     try:rclpy.spin(node)
     except KeyboardInterrupt:pass
     finally:
+        if node.preparation is not None and rclpy.ok():
+            node.preparation.cancel_check()
         if node.course and rclpy.ok():
             for handle in node.handles.values():handle.cancel_goal_async()
         if node.physical:node.physical.close()

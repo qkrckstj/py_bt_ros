@@ -30,5 +30,4 @@ if [ "$CITY_YOLO" = 1 ] && [ -z "${CITY_YOLO_PYTHON:-}" ]; then
         exit 1
     fi
 fi
-python3 -m disaster_city.work_course.profile
 exec bash scripts/run_disaster_city.sh

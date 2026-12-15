@@ -6,9 +6,70 @@ import pytest
 from PIL import Image
 
 from disaster_city.engine import Mission
+from disaster_city.work_course import PEER_MAP_RADIUS
+from disaster_city.work_course.door_localization import DoorLocalization, laser_pose
 from disaster_city.work_course.mapping import CourseMap
-from disaster_city.work_course.profile import build
+from disaster_city.work_course.profile import ASSETS, build
 from disaster_city.work_course.search import Search
+
+
+def test_phase_two_mixed_profile_uses_current_start_and_keeps_route_clear(tmp_path):
+    default = build(tmp_path / 'default', real=True, phase2=True)
+    actual = (1.45, .40, math.radians(-161.))
+    output = tmp_path / 'prepared'
+    cfg = build(output, real=True, phase2=True, prepared_pose=actual)
+    assert cfg['phase2_prepared_pose'] == list(actual)
+    assert cfg['starts'][0] == list(actual[:2])
+    assert cfg['start_yaws'][0] == actual[2]
+    assert math.dist(*cfg['starts']) > PEER_MAP_RADIUS
+    for asset in ('city.pgm', 'course_layout.pgm', 'city.wbt'):
+        assert (output / asset).read_bytes() == (tmp_path / 'default' / asset).read_bytes()
+    grid = CourseMap(output / 'city.pgm')
+    search = Search(Mission(cfg, grid))
+    assert grid.anchor(cfg['starts'][1])[0] == grid.cell(cfg['starts'][1])
+    assert search.next_exit_waypoint(0, actual[:2]) == [.39, .05]
+    assert cfg['charge_xy'] == default['charge_xy']
+
+
+def test_stationary_door_localization():
+    door_pose = (.78, .075, math.radians(-176.3))
+    mount = (.103, 0., 0.)
+    matcher = DoorLocalization(ASSETS / 'map.pgm', (-3.32, -1.82), .05,
+                               (door_pose[:2], (1.45, .54)), door_pose[2])
+    angles = np.linspace(-math.radians(110), math.radians(110), 411)
+    steps = np.arange(.10, 2.55, .01)
+    x, y, yaw = laser_pose(door_pose, mount)
+    xx = x + np.cos(angles[:, None] + yaw) * steps
+    yy = y + np.sin(angles[:, None] + yaw) * steps
+    occupied = matcher.sample(matcher.occupied, xx, yy, 0) > .5
+    ranges = np.where(occupied.any(axis=1), steps[occupied.argmax(axis=1)], np.inf)
+    pose, report = matcher.estimate([ranges] * 12, angles[0], angles[1] - angles[0], mount)
+    assert report['state'] == 'accepted'
+    assert math.dist(pose[:2], door_pose[:2]) < .05
+    assert abs(pose[2] - door_pose[2]) < math.radians(5)
+    pose, report = matcher.estimate([np.full_like(ranges, np.inf)] * 12,
+                                    angles[0], angles[1] - angles[0], mount)
+    assert pose is None
+    assert report['state'] == 'insufficient_scan'
+
+
+def test_nearby_door_candidates_are_grouped_without_merging_distant_poses():
+    matcher = DoorLocalization.__new__(DoorLocalization)
+    matcher.x = np.array([[0.], [.10], [.20], [.6]])
+    matcher.y = np.zeros_like(matcher.x)
+    matcher.yaws = np.array([0.])
+    scores = np.array([[.03, .031, .032, .10]])
+    inliers = np.ones_like(scores)
+    pose, _, margin, _, nearby = matcher.select_pose(scores, inliers)
+    assert pose == (.10, 0., 0.)
+    assert nearby == 3
+    assert margin > .012
+
+    scores[0, -1] = .033
+    pose, _, margin, _, nearby = matcher.select_pose(scores, inliers)
+    assert pose == (.10, 0., 0.)
+    assert nearby == 3
+    assert margin < .012
 
 
 @pytest.mark.parametrize("real", [False, True])

@@ -19,7 +19,29 @@ ROS_DOMAIN_ID=168 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp \
 
 명령 전에는 두 리모가 대기한다. 명령을 받으면 리모 1이 먼저 좁은 출구를 통과한다. 리모 1이 바깥 경유지에 도달하면 탐색 또는 발견한 작업을 시작하고, 리모 2는 같은 출구로 이동을 시작한다. 리모 2도 문을 통과한 뒤 탐색 또는 작업 배정을 받는다. 창은 모든 단계에서 계속 열려 있다. 하늘색은 실물 역할을 맡은 가상 리모 1, 자홍색은 가상 리모 2다. 두 대가 나오면 아래와 같은 지도와 네 작업을 사용한다.
 
-실물 연결 시에는 아래 문서의 mixed 환경을 준비한 뒤 `bash scripts/run_work_course_phase2.sh mixed`를 사용한다. 시작 명령도 실물과 같은 ROS 도메인 및 네트워크 설정으로 호출한다(mixed 기본 도메인 0, `ROS_LOCALHOST_ONLY=0`). 기준 시작점은 코스의 `map` 좌표 `(0.78, 0.075) m`, 방향은 약 `-176.3°`다. 실제 리모의 위치 추정값으로 확인한다. 시작점에서 0.15 m 이내, 방향 차이 25° 이내이며 정지한 상태에서 시작할 수 있다. 이 진입점은 2단계 단독 검증용이며, 현장 배치에 맞는 기준 자세는 `disaster_city/work_course/profile.py`에서 설정한다.
+sim의 기준 시작점은 코스의 `map` 좌표 `(0.78, 0.075) m`, 방향 약 `-176.3°`다. mixed의 시작 자세는 아래 절차로 실물의 현재 TF에서 읽는다.
+
+## 2단계 실물 연결과 준비
+
+실물 리모를 출구 안쪽에 정지시키고 아래의 실물 ROS 환경을 켠다. 노트북에서 실행하는 이 명령 자체가 첫 준비 요청이다. 실물의 최신 `map → base_link`를 받아 Webots의 복제본과 RViz의 출발 자세로 사용한다. TF를 받을 수 없으면 준비 실패 사유를 출력한다.
+
+```bash
+ROS_DISTRO=humble ROS_DOMAIN_ID=0 bash scripts/run_work_course_phase2.sh mixed
+```
+
+창이 열린 뒤에는 실물 Nav2가 저장한 자세에서 첫 출구 경유지까지 경로를 계산한다. 현재 상태는 `/disaster/observation`의 `readiness.prepared_pose`, `readiness.exit_path_ready`, `readiness.start_blocker`에서 확인한다. 리모를 옮겼거나 경로를 다시 확인할 때만 다음 준비 서비스를 호출한다.
+
+```bash
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 service call /disaster/phase2/prepare std_srvs/srv/Trigger '{}'
+```
+
+**2단계 준비 완료** 로그가 나오면 같은 노트북 터미널에서 별도로 주행을 시작한다. 출구 경유지와 로봇 통과 순서는 sim과 mixed가 공유한다.
+
+```bash
+ros2 service call /disaster/phase2/start std_srvs/srv/Trigger '{}'
+```
 
 ## 기존 코스 실행
 
@@ -49,6 +71,17 @@ bash scripts/run_work_course.sh mixed
 ```
 
 기본 실물 인터페이스는 스캔 `/scan`, TF `map → base_link`, 액션 `/navigate_to_pose`, lifecycle 노드 `/bt_navigator`다. 네임스페이스를 쓰는 장비는 각각 `COURSE_REAL_SCAN`, `COURSE_REAL_BASE`, `COURSE_REAL_NAV`, `COURSE_REAL_BT`로 변경한다. 실물은 자체 Nav2와 하드웨어 시계를 사용한다. 가상 리모에는 `/robot2/scan`과 `/robot2/navigate_to_pose`를 쓴다.
+
+WEGO 리모에서 LiDAR를 미리 켜고, 복사해 둔 `real_work_course.launch.py`를 실행하면 리모에 설치된 코스 지도, AMCL, 오도메트리와 Nav2를 올릴 수 있다.
+
+```bash
+source /opt/ros/humble/setup.bash
+source ~/wego_ws/install/setup.bash
+export ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 launch ~/real_work_course.launch.py drive:=false
+```
+
+`drive:=false`는 바퀴 드라이버를 Nav2 속도 출력에서 분리한다. 실물 Nav2의 글로벌 costmap은 `/robot1/course_navigation_map`을 사용한다. 실물 위치 추정이 아직 초기화되지 않았으면 mixed 준비 단계에서만 스캔 정합으로 AMCL 초기화를 시도하고, 이후 라이브 TF를 기다린다. 실물 주행 시에는 리모 런처를 `drive:=true`로 실행한다.
 
 Webots와 RViz에서 하늘색은 리모 1, 자홍색은 리모 2다. sim에서는 하늘색의 `SIM (hardware start)`가 실물 로봇이 출발할 자리를 뜻한다. mixed에서는 리모 1이 실제 리모의 위치를 따라간다. 실행한 터미널에는 각 리모의 실제·가상 구분과 작업 상태가 바뀔 때마다 표시된다.
 
