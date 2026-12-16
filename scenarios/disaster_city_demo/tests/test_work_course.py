@@ -86,6 +86,9 @@ def test_two_robot_hidden_course(tmp_path,real,phase2):
         assert cfg['starts_outside']
     assert math.dist(*cfg['starts']) > .7
     grid=CourseMap(tmp_path/'city.pgm')
+    for sx, sy in ((.08, .46), (-.60, .70)):
+        pad = (grid.x - sx)**2 + (grid.y - sy)**2 <= .32**2
+        assert np.all(grid.prior[pad] == (205 if phase2 else 254))
     assert all(grid.anchor(p)[0] == grid.cell(p) for p in cfg['starts'])
     mission=Mission(cfg,grid)
     mission.phase='RUNNING'
@@ -97,7 +100,9 @@ def test_two_robot_hidden_course(tmp_path,real,phase2):
         assert grid.pixels[row,col]==205
     initial_unknown=np.count_nonzero(grid.pixels==205)
     truth=np.array(Image.open(tmp_path/'course_layout.pgm'))
-    assert grid.prior[grid.cell([-.215,2.925])[1],grid.cell([-.215,2.925])[0]]==0
+    col, row = grid.cell([-.215, 2.925])
+    assert truth[row, col] == 0
+    assert grid.prior[row, col] == (205 if phase2 else 0)
     # The full map belongs only to the simulator's ray caster.
     angles=np.arange(360)*math.pi/180-math.pi
     steps=np.arange(.025,2.1,.025)
@@ -156,6 +161,9 @@ def test_two_robot_hidden_course(tmp_path,real,phase2):
     assert sum(j['kind']=='person' and j['state']=='done' for j in mission.jobs.values())==2
     assert sum(j['kind']=='fire' and j['state']=='done' for j in mission.jobs.values())==2
     assert {e['robot'] for e in mission.events if e['kind']=='policy_action'}=={0,1}
+    if phase2:
+        near_wall_center = np.hypot(grid.x + .215, grid.y - 2.925) < .15
+        assert np.any(grid.pixels[near_wall_center] == 0)
     assert np.count_nonzero(grid.pixels==205)<initial_unknown
     assert all(not grid.room[grid.cell(r['xy'])[1],grid.cell(r['xy'])[0]] for r in mission.robots)
 

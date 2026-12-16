@@ -23,7 +23,8 @@ from .sensors import planar, read_real_pose
 
 
 class PrepareMixed(Node):
-    def __init__(self):
+    def __init__(self, *, merge=False):
+        self.merge = merge
         super().__init__('work_course_prepare_mixed')
         self.buffer = Buffer()
         self.listener = TransformListener(self.buffer, self)
@@ -70,10 +71,17 @@ class PrepareMixed(Node):
             # WEGO four-wheel differential LIMO fixed laser joint.
             mount = (.103, 0., 0.)
         if self.matcher is None:
-            meta = yaml.safe_load((ASSETS / 'map.yaml').read_text())
+            reference = ASSETS / 'map.yaml'
+            starts = (DOOR_START, FOLLOWER_START)
+            if self.merge:
+                from .profile import OUTPUT
+                from .gate import LEAD_START
+                reference = OUTPUT.parent / 'paired_room/gate.yaml'
+                starts = (LEAD_START,)
+            meta = yaml.safe_load(reference.read_text())
             self.matcher = DoorLocalization(
-                ASSETS / meta['image'], meta['origin'], meta['resolution'],
-                (DOOR_START, FOLLOWER_START), DOOR_YAW)
+                reference.parent / meta['image'], meta['origin'], meta['resolution'],
+                starts, math.pi if self.merge else DOOR_YAW)
         pose, report = self.matcher.estimate(
             [ranges for _, ranges in self.frames], angle_min, increment, mount)
         self.frames.clear()

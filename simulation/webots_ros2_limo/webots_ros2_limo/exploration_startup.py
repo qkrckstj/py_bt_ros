@@ -18,6 +18,8 @@ class StartupRecovery(Node):
         robots = self.declare_parameter('robots', ['robot1', 'robot2', 'robot3', 'robot4']).value
         nodes = ('slam_toolbox', 'controller_server', 'smoother_server', 'planner_server',
                  'behavior_server', 'bt_navigator')
+        if not self.declare_parameter('include_slam', True).value:
+            nodes = nodes[1:]
         self.targets = [f'/{robot}/{node}' for robot in robots for node in nodes]
         self.index, self.pending, self.done = 0, None, False
         self.deadline = time.monotonic()+150.
@@ -51,7 +53,7 @@ class StartupRecovery(Node):
                 if state == 3:
                     self.index += 1
                     if self.index == len(self.targets):
-                        self.get_logger().info('All 24 fleet lifecycle nodes verified active')
+                        self.get_logger().info(f'All {len(self.targets)} fleet lifecycle nodes verified active')
                         self.done = True
                     return
                 if state in (1, 2):

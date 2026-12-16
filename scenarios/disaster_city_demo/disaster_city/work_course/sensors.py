@@ -42,17 +42,19 @@ class ScanInput:
         self.track_real_pose = track_real_pose
         self.buffer = Buffer()
         self.listener = TransformListener(self.buffer, node)
-        self.last = [-math.inf, -math.inf]
-        self.received = [-math.inf, -math.inf]
-        self.scan_error = ['', '']
+        count = len(node.engine.robots)
+        self.last = [-math.inf]*count
+        self.received = [-math.inf]*count
+        self.scan_error = ['']*count
         self.pose = None
         self.last_real_tf = -math.inf
         self.wall = Clock(clock_type=ClockType.SYSTEM_TIME)
-        self.pending = [deque(maxlen=10), deque(maxlen=10)]
+        self.pending = [deque(maxlen=10) for _ in range(count)]
         self.real_base = os.getenv('COURSE_REAL_BASE', 'base_link')
         self.real_pose_problem = f'실물 map → {self.real_base} TF 없음.'
-        self.topics = [os.getenv('COURSE_REAL_SCAN', '/scan') if real else '/robot1/scan',
-                       '/robot2/scan']
+        self.topics = [f'/robot{i+1}/scan' for i in range(count)]
+        if real:
+            self.topics[0] = os.getenv('COURSE_REAL_SCAN', '/scan')
         for i, topic in enumerate(self.topics):
             node.create_subscription(LaserScan, topic, lambda msg, i=i: self.receive(i, msg),
                                      qos_profile_sensor_data)
@@ -113,11 +115,13 @@ class ScanInput:
         self.node.physical_pub.publish(String(data=json.dumps(dict(valid=True, pose=base))))
 
     def fuse(self, i, msg, stamp, laser, base):
-        peer = self.node.engine.robots[1 - i]
-        peer_stamp = self.last[0] if self.real and i == 1 else self.node.last_pose
-        peer_xy = peer['xy'] if peer['ready'] and time.monotonic() - peer_stamp < .5 else None
+        peers = []
+        for j, peer in enumerate(self.node.engine.robots):
+            peer_stamp = self.last[0] if self.real and j == 0 else self.node.last_pose
+            if i != j and peer['ready'] and time.monotonic() - peer_stamp < .5:
+                peers.append(peer['xy'])
         self.node.grid.scan(laser, msg.ranges, msg.angle_min, msg.angle_increment,
-                            msg.range_min, msg.range_max, peer_xy=peer_xy, robot_id=i)
+                            msg.range_min, msg.range_max, peers=peers, robot_id=i)
         self.last[i] = time.monotonic()
         if self.real and i == 0 and not self.track_real_pose:
             self.publish_pose(stamp.nanoseconds, base)

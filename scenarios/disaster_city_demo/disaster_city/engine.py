@@ -7,6 +7,7 @@ class Mission:
     def __init__(self, cfg, grid, perception_grid=None):
         self.cfg,self.grid=cfg,grid
         self.perception_grid=perception_grid or grid
+        self.pair = None
         self.time=0.;self.phase='PREPARING';self.jobs={};self.surveyed=set()
         self.events=[];self.queue=[];self.charge_owner=None
         self.survey_excluded=set();self.exclusion_at=-1e9
@@ -79,6 +80,12 @@ class Mission:
         self.event('discovered',task=key,kind_name=task['kind'],source=source,robot=robot)
         return True
 
+    def waiting_for_pair(self, robot):
+        if self.pair is None or robot['id'] != 0 or robot['target'] is None:
+            return False
+        return (robot['nav_status'] not in ('arrived', 'work_area')
+                or not self.pair.arrived(robot))
+
     def in_work_area(self,r):
         job=self.jobs.get(r.get('task'))
         if not job or r['role']!='work':return False
@@ -143,6 +150,8 @@ class Mission:
             self.assign(self.charge_owner,'charge',self.cfg['charge_xy'])
         for r in self.robots:
             at=(self.in_work_area(r) if r['role']=='work' else r['target'] is not None and math.dist(r['xy'],r['target'])<.32) and r['speed']<.045
+            if self.waiting_for_pair(r):
+                at = False
             r['state']=('gathering' if r['role']=='work' else 'queued' if r['role']=='queue' else
                         'charging' if r['role']=='charge' and self.charge_owner==r['id'] else r['role']) if at else (
                         'moving' if r['target'] is not None else 'idle')

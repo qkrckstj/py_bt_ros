@@ -5,6 +5,10 @@ from . import EXIT_ARRIVAL_RADIUS
 from .policy import CoursePPO
 
 
+# A short approach segment often ends before the controller can settle.
+MIN_APPROACH_DISTANCE = .25
+
+
 class Search:
     def __init__(self, mission):
         self.mission = mission
@@ -20,20 +24,51 @@ class Search:
         if mission.cfg.get('starts_outside'):
             self.exit_routes = [[], []]
         self.phase2 = mission.cfg.get('phase2_manual_start', False)
-        if self.phase2:
-            self.exit_routes[0] = doorway[3:] + [[-.75,.70]]
+        if self.phase2 and not mission.cfg.get('merge_gate'):
+            first = 3
+            if mission.cfg.get('phase2_paired'):
+                # From deeper in the room, align at the existing doorway approach
+                # before turning through the narrow opening. Never backtrack.
+                start = mission.cfg['starts'][0]
+                for i in (1, 2):
+                    if (start[0] > doorway[i][0] + EXIT_ARRIVAL_RADIUS
+                            and math.dist(start, doorway[i]) > MIN_APPROACH_DISTANCE):
+                        first = i
+                        break
+            self.exit_routes[0] = doorway[first:] + [[-.75,.70]]
+        self.gate = None
+        if mission.cfg.get('merge_gate'):
+            from .merge import GatePassage
+            self.gate = GatePassage(mission)
+            self.exit_order = list(reversed(range(len(mission.robots))))
         self.exit_steps = [0,0]
         self.tree = sequence('Course search', Leaf('Release outdoor robots',self.leave_room), Leaf('Find visible person or fire',self.detect),
                              Leaf('Select search or service goal with PPO',self.allocate))
 
     def exited(self,i):
+        if self.gate:
+            return self.gate.cleared[i]
         return self.exit_steps[i]==len(self.exit_routes[i])
 
+    def is_door_waypoint(self, target):
+        if self.gate:
+            return not self.exited(0) and self.gate.phase != 'blocked'
+        # Exclude the final outdoor stop and all subsequent survey/work goals.
+        step = self.exit_steps[0]
+        route = self.exit_routes[0]
+        return step < len(route) - 1 and route[step] == target
+
     def next_exit_waypoint(self, i, xy):
-        return next((point for point in self.exit_routes[i][self.exit_steps[i]:]
+        route, steps = ((self.gate.routes, self.gate.steps) if self.gate
+                        else (self.exit_routes, self.exit_steps))
+        return next((point for point in route[i][steps[i]:]
                      if math.dist(xy, point) > EXIT_ARRIVAL_RADIUS), None)
 
     def leave_room(self):
+        if self.gate:
+            if self.gate.tick():
+                return Status.SUCCESS
+            return Status.RUNNING
         m=self.mission
         for i in self.exit_order:
             r,route=m.robots[i],self.exit_routes[i]
@@ -46,6 +81,8 @@ class Search:
                     col,row=self.grid.cell(r['xy'])
                     outside=(x<=.39 and y>=.42 and not self.grid.room[row,col]
                              and self.grid.pixels[row,col]>240)
+                if m.waiting_for_pair(r):
+                    return Status.RUNNING
                 if outside or math.dist(r['xy'],p)<=EXIT_ARRIVAL_RADIUS:
                     self.exit_steps[i]+=1
                     m.assign(i,'idle')
@@ -64,6 +101,12 @@ class Search:
         if m.phase=='WAITING_FOR_START':return '2단계 시작 명령 대기'
         if m.phase=='COMPLETE':return '바깥 임무 완료'
         if m.phase!='RUNNING':return m.phase
+        if self.gate and not self.exited(r['id']):
+            if self.gate.problems[r['id']]:
+                return self.gate.problems[r['id']]
+            if r['id'] == 0 and self.gate.phase == 'yield':
+                return '바깥쪽으로 양보하며 이동'
+            return '좁은 통로 통과' if r['id'] else '통로 진입'
         if not self.exited(r['id']):
             if r['id']!=self.exit_order[0] and not self.exited(self.exit_order[0]):
                 return '출구 순서 대기'
@@ -104,13 +147,16 @@ class Search:
         self.blocked=[(t,p) for t,p in self.blocked if t>m.time]
         outdoor=[r for r in m.robots if self.exited(r['id'])]
         for r in outdoor:
+            if m.waiting_for_pair(r):
+                continue
             if r['role']=='survey' and (math.dist(r['xy'],r['target'])<.13 or r['nav_status']=='arrived'):
                 self.blocked.append((m.time+15,r['target']))
                 m.assign(r['id'],'idle')
         if any(j['state']!='done' for j in m.jobs.values()):
             obs=m.observe()
             for r in obs['robots']:
-                r['ready']=r['ready'] and self.exited(r['id'])
+                r['ready']=r['ready'] and self.exited(r['id']) and not m.waiting_for_pair(r)
+            self.reserve_exit(obs)
             assignment=self.policy.decide(obs,[],fire_only=True) or self.policy.decide(obs,[])
             if assignment:
                 self.dispatch(assignment)
@@ -129,6 +175,17 @@ class Search:
             self.assign_survey(deferred[0], outdoor)
         return Status.SUCCESS
 
+    def reserve_exit(self, obs):
+        # Do not immediately route a robot back into its peer's exit lane.
+        if not self.gate or all(self.gate.cleared):
+            return
+        from .gate import SEPARATION
+        pending = [p for i, clear in enumerate(self.gate.cleared)
+                   if not clear for p in self.gate.remaining(i)]
+        obs['tasks'] = {k:j for k,j in obs['tasks'].items()
+                        if all(math.dist(p,q) >= SEPARATION + EXIT_ARRIVAL_RADIUS
+                               for p in j.get('work_positions', [j['xy']]) for q in pending)}
+
     def assign_survey(self, robot, outdoor, side=None):
         m=self.mission
         avoid=[r['target'] for r in m.robots if r['target']]+[p for _,p in self.blocked]
@@ -138,8 +195,15 @@ class Search:
             i=r['id']
             r['ready']=r['ready'] and i==robot['id']
             if not self.exited(i):
-                avoid.extend(self.exit_routes[i][self.exit_steps[i]:])
+                avoid.extend(self.gate.remaining(i) if self.gate else self.exit_routes[i][self.exit_steps[i]:])
+        self.reserve_exit(obs)
         sites=self.grid.sites(outdoor,avoid,robot_id=robot['id'],side=side)
+        if self.gate and not all(self.gate.cleared):
+            # Stay on the far side of the exit until peers clear the turn.
+            from .merge import CLEAR
+            sites = [p for p in sites if p[1] >= CLEAR[1] - .2]
+            if not sites and side is not None:
+                return self.assign_survey(robot, outdoor)
         if not sites:
             return False
         proposals=self.policy.decide(obs,sites)

@@ -99,6 +99,9 @@ def generate_launch_description():
         c['general_goal_checker'].update(xy_goal_tolerance=.22,yaw_goal_tolerance=3.14)
         c['progress_checker'].update(required_movement_radius=.1,movement_time_allowance=25.)
         c['FollowPath'].update(desired_linear_vel=cfg['speed_mps'],min_approach_linear_velocity=.08,rotate_to_heading_angular_vel=.8,max_angular_accel=10.,use_collision_detection=True)
+        if i == 0 and cfg.get('phase2_paired'):
+            # Short approach segments dominate the wait for the simulated lead.
+            c['FollowPath'].update(desired_linear_vel=.22, min_approach_linear_velocity=.10)
         params['planner_server']['ros__parameters']['expected_planner_frequency']=1.
         params['planner_server']['ros__parameters']['GridBased'].update(allow_unknown=False,tolerance=.15)
         params['bt_navigator']['ros__parameters']['bt_loop_duration']=50

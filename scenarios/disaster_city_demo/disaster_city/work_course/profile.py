@@ -1,4 +1,4 @@
-"""Build the two-LIMO profile from the uploaded course, preserving ROS map coordinates."""
+"""Build the LIMO profile from the uploaded course, preserving ROS map coordinates."""
 import json
 import math
 import os
@@ -10,7 +10,7 @@ import yaml
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 
-from . import PEER_MAP_RADIUS
+from . import PEER_MAP_RADIUS, gate
 
 ROOT = Path(__file__).resolve().parents[4]
 COURSE = ROOT / 'simulation/webots_ros2_limo'
@@ -50,14 +50,18 @@ def stage_follower(real_xy, room, image, x, y, resolution):
     return candidates[np.argmin(np.linalg.norm(candidates - FOLLOWER_START, axis=1))].tolist()
 
 
-def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None):
+def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None, merge=False, third=False):
+    if third and (not merge or prepared_pose is not None):
+        raise ValueError('sim3 requires a virtual phase 2 course')
+    if merge and (not phase2 or real):
+        raise ValueError("The merge course requires phase2 sim or paired")
     output.mkdir(parents=True, exist_ok=True)
     meta = yaml.safe_load((ASSETS / 'map.yaml').read_text())
     image = Image.open(ASSETS / meta['image']).convert('L')
     # Room side of the curved divider. Close only the prior at the open doorway.
     room = room_mask(image.size)
     prior = np.where(np.asarray(room), np.asarray(image), 205).astype('uint8')
-    # Use the same metric footprint for the physical scene and navigation maps.
+    # Use the same metric footprint for the Webots wall and simulated ray casts.
     # CONE_1 and CONE_2 centers in limo_work.wbt (ROS map frame).
     ax, ay = -.4922, 3.7439
     bx, by = .0550, 2.1050
@@ -70,15 +74,33 @@ def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None):
     x = meta['origin'][0] + (cols + .5) * resolution
     y = meta['origin'][1] + (image.height - rows - .5) * resolution
     starts = [[.08,.46], [-.60,.70]]
-    # The forward-facing scans cannot observe the floor under the chassis.
-    # Seed the surveyed departure pads, preserving obstacles from the map.
-    for sx, sy in starts:
-        pad = (x-sx)**2 + (y-sy)**2 <= .32**2
-        prior[pad] = np.asarray(image)[pad]
+    # The legacy outdoor course seeds its original circular pads.
+    if not phase2:
+        for sx, sy in starts:
+            pad = (x-sx)**2 + (y-sy)**2 <= .32**2
+            prior[pad] = np.asarray(image)[pad]
     wall = ((abs((x-cx)*dx + (y-cy)*dy) <= length**2/2) &
             (abs((y-cy)*dx - (x-cx)*dy) <= thickness*length/2))
     truth = np.array(image)
-    truth[wall] = prior[wall] = 0
+    truth[wall] = 0
+    # Phase 2 learns the outdoor wall from LiDAR, one observed cell at a time.
+    prior[wall] = 205 if phase2 else 0
+    if merge:
+        truth[gate.wall_cells(x, y)] = 0
+        pose = prepared_pose if prepared_pose is not None else (*gate.LEAD_START, math.pi)
+        gate.validate_start(pose)
+        # A forward scanner cannot see underneath itself. Check the chassis and its navigation clearance on the
+        # surveyed floor before seeding the blind spot beneath the robot.
+        placements = [pose, (*gate.SECOND_START, math.pi)]
+        if third:
+            placements.append((*gate.THIRD_START, math.pi/2))
+        for sx, sy, yaw in placements:
+            u = (x-sx)*math.cos(yaw)+(y-sy)*math.sin(yaw)
+            v = (y-sy)*math.cos(yaw)-(x-sx)*math.sin(yaw)
+            footprint = (abs(u) <= .19) & (abs(v) <= .19)
+            if not np.all(truth[footprint] > 240):
+                raise ValueError('출발 위치가 벽이나 미확인 공간과 겹칩니다.')
+            prior[footprint] = 254
     Image.fromarray(truth).save(output / 'course_layout.pgm')
     Image.fromarray(prior).save(output / 'city.pgm')
     meta.update(image='city.pgm', routing_clearance_m=.16, routing_cell_size=.05)
@@ -104,16 +126,23 @@ def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None):
         door_start = list(DOOR_START)
         follower_start = list(FOLLOWER_START)
         door_yaw = DOOR_YAW
-        if real and prepared_pose is not None:
+        if prepared_pose is not None:
             door_start = list(prepared_pose[:2])
             door_yaw = prepared_pose[2]
-            follower_start = stage_follower(door_start, room, np.asarray(image), x, y, resolution)
+            if not merge:
+                follower_start = stage_follower(door_start, room, np.asarray(image), x, y, resolution)
             cfg['phase2_prepared_pose'] = list(prepared_pose)
+            if not real:
+                cfg['phase2_paired'] = True
         cfg.update(phase2_manual_start=True, starts_outside=False,
                    starts=[door_start, follower_start],
                    start_yaws=[door_yaw,
                                math.atan2(door_start[1]-follower_start[1], door_start[0]-follower_start[0])],
                    charge_xy=list(DOOR_START))
+    if merge:
+        cfg.update(merge_gate=True, starts=[list(p[:2]) for p in placements],
+                   start_yaws=[p[2] for p in placements], charge_xy=list(pose[:2]),
+                   initial_battery=[100]*len(placements))
     (output/'scenario.json').write_text(json.dumps(cfg, indent=2))
     world = (COURSE/'worlds/limo_work.wbt').read_text().split('DEF LIMO LimoFourDiff')[0]
     world = world.replace('EXTERNPROTO "../protos/LimoFourDiff.proto"', '')
@@ -126,6 +155,16 @@ def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None):
       }} ]
       boundingObject USE COURSE_WALL_BOX
     }}
+"""
+    if merge:
+        world += f"""DEF MERGE_WALL Solid {{
+          translation {(gate.WALL_LEFT+gate.WALL_RIGHT)/2} {gate.WALL_Y} .25
+          children [ Shape {{
+            appearance PBRAppearance {{ baseColor .15 .82 .22 roughness 1 }}
+            geometry DEF MERGE_BOX Box {{ size {gate.WALL_RIGHT-gate.WALL_LEFT} {gate.WALL_WIDTH} .50 }}
+          }} ]
+          boundingObject USE MERGE_BOX
+        }}
 """
     for i,task in enumerate(tasks):
         x,y=task['xy']
@@ -141,4 +180,5 @@ def build(output=OUTPUT, *, real=False, phase2=False, prepared_pose=None):
 
 
 if __name__ == '__main__':
-    build(real=os.getenv("CITY_MR") == "1", phase2=os.getenv("COURSE_PHASE2") == "1")
+    build(real=os.getenv("CITY_MR") == "1", phase2=os.getenv("COURSE_PHASE2") == "1",
+          merge=os.getenv("COURSE_MERGE") == "1", third=os.getenv("COURSE_THIRD") == "1")

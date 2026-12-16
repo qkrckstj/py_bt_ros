@@ -21,7 +21,9 @@ export ROS_LOG_DIR="${ROS_LOG_DIR:-/tmp/limo_city_ros_logs}"
 exec 9>/tmp/limo_disaster_runtime.lock
 flock -n 9 || { echo 'City simulation is already running'; exit 1; }
 if [ "${CITY_WORK_COURSE:-0}" = 1 ]; then
-  if [ "${COURSE_PHASE2:-0}" = 1 ] && [ "${COURSE_REAL_DDS:-0}" = 1 ]; then
+  if [ "${COURSE_PAIRED:-0}" = 1 ]; then
+    python3 -m disaster_city.work_course.paired
+  elif [ "${COURSE_PHASE2:-0}" = 1 ] && [ "${COURSE_REAL_DDS:-0}" = 1 ]; then
     # Build the Webots profile only after obtaining the physical map pose.
     python3 -m disaster_city.work_course.prepare_mixed
   else

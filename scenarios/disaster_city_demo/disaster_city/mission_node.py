@@ -24,6 +24,7 @@ from .engine import Mission
 from .grid import CityGrid
 from .policy import Baseline
 from .work_course import PEER_MAP_RADIUS
+from .work_course.gate import COLORS
 
 ROOT=Path(__file__).resolve().parent
 
@@ -67,9 +68,9 @@ class Runtime(Node):
             self.course_saved=False
             self.last_activities={}
             if self.manual_start:
-                self.get_logger().info('두 리모가 문 안에서 2단계 시작을 기다립니다.')
+                self.get_logger().info('리모들이 2단계 시작을 기다립니다.')
             else:
-                self.get_logger().info('방 안 사람 구조·화재 진화 완료. 두 리모가 문 밖에서 수색을 시작합니다.')
+                self.get_logger().info('방 안 사람 구조·화재 진화 완료. 리모들이 문 밖에서 수색을 시작합니다.')
             self.policy=self.search.policy
             self.sensors=ScanInput(self,self.course_real,track_real_pose=self.course_real and self.manual_start)
         else:
@@ -111,10 +112,18 @@ class Runtime(Node):
         self.robot_trees=[sequence(f'Robot{i+1}BT',Leaf('Nav2Ready',lambda i=i:Status.SUCCESS if self.nav_ready(i) else Status.RUNNING),
                           Leaf('ExecuteSurveyWorkOrCharge',lambda i=i:self.execute(i))) for i in range(len(self.cfg["starts"]))]
         self.engine_tick_at=-1e9
+        self.pair=None
         self.preparation=None
         self.last_prepare_problem=''
         if self.manual_start:
             self.start_service=self.create_service(Trigger,'/disaster/phase2/start',self.start_phase2)
+            if os.getenv('COURSE_PAIRED') == '1':
+                from .work_course.paired import Pair
+                pose = self.cfg['phase2_prepared_pose']
+                self.engine.pair = self.pair = Pair(pose, self.search.next_exit_waypoint(0,pose[:2]))
+                self.pair_timer = self.create_timer(.15, self.pair_tick,
+                    clock=Clock(clock_type=ClockType.STEADY_TIME))
+                self.stop_service = self.create_service(Trigger, '/disaster/phase2/stop', self.stop_pair)
             if self.course_real:
                 from .work_course.phase2_preparation import Phase2Preparation
                 self.preparation=Phase2Preparation(self,os.getenv('COURSE_REAL_NAV','/navigate_to_pose'))
@@ -172,11 +181,67 @@ class Runtime(Node):
             return '실물 리모가 정지할 때까지 대기.'
         return ''
 
+    def pair_problem(self):
+        if self.pair.fault or self.pair.problem:
+            return self.pair.fault or self.pair.problem
+        if self.pair.state != 'ready' or time.monotonic() >= self.pair.deadline:
+            return '실물 준비 응답 대기'
+        if not self.fleet_ready():
+            for i in range(2):
+                if not self.nav_states[i] or not self.nav_ready(i):
+                    return f'가상 리모{i+1} Nav2 활성화 대기'
+                if time.monotonic()-self.sensors.last[i] > 1.:
+                    return self.sensors.scan_error[i] or f'가상 리모{i+1} LiDAR 지도 반영 대기'
+            return 'Webots 위치 갱신 대기'
+        lead = self.engine.robots[0]
+        start = self.cfg['phase2_prepared_pose']
+        if (math.dist(lead['xy'], start[:2]) > .15 or lead['speed'] >= .045
+                or abs(math.remainder(lead['yaw']-start[2],math.tau)) > math.radians(25)):
+            return '가상 리모1 출발 자세 확인 대기'
+        return self.search.gate.start_problem() if self.search.gate else ''
+
+    def stop_pair(self, _request, response):
+        self.halt_pair('사용자 정지 요청')
+        response.success = True
+        response.message = '정지를 요청했습니다. 실물 취소 결과는 paired 상태를 확인하세요.'
+        return response
+
+    def halt_pair(self, reason):
+        self.pair.stop(reason)
+        if self.engine.phase == 'PAIR_STOPPED':
+            return
+        self.engine.phase = 'PAIR_STOPPED'
+        self.get_logger().error('공동 주행 중단: ' + reason)
+        for i, pub in enumerate(self.stops):
+            self.engine.assign(i, 'idle')
+            if i in self.handles:
+                self.handles[i].cancel_goal_async()
+            pub.publish(Twist())
+
+    def pair_tick(self):
+        now = time.monotonic()
+        if self.started and self.engine.phase == 'RUNNING':
+            if now-self.engine_tick_at > 1.5 or self.fresh() != Status.SUCCESS or not self.nav_ready(0):
+                self.halt_pair('Webots 또는 가상 센서·Nav2 갱신 중단')
+        elif self.started and self.engine.phase != 'PAIR_STOPPED':
+            self.pair.stop('시연 종료')
+        previous = self.pair.state
+        self.pair.pump(now)
+        if self.pair.state != previous:
+            self.get_logger().info(f'실물 명령 {self.pair.version}: {self.pair.state}')
+        if self.pair.fault and self.engine.phase in ('RUNNING', 'PREPARING', 'WAITING_FOR_START'):
+            self.halt_pair(self.pair.fault)
+
     def start_phase2(self, _request, response):
         if self.started:
             response.message='2단계는 이미 시작됐습니다.'
             return response
-        if self.preparation is not None:
+        if self.pair:
+            problem = self.pair_problem()
+            if problem:
+                response.message = problem
+                return response
+        elif self.preparation is not None:
             problem=self.mixed_start_problem() or self.preparation.path_problem()
             if problem:
                 response.message=problem
@@ -191,10 +256,16 @@ class Runtime(Node):
                     or abs(error)>math.radians(25) or lead['speed']>=.045):
                 response.message='리모 1을 지도 기준 문 앞 시작점에 세우고 바깥을 향하게 해주세요.'
                 return response
+        if self.search.gate and not self.pair:
+            problem = self.search.gate.start_problem()
+            if problem:
+                response.message = problem
+                return response
         self.last_time=self.get_clock().now().nanoseconds/1e9
         self.begin_mission()
         response.success=True
-        response.message='2단계 시작: 리모 1이 먼저 출구를 통과합니다.'
+        response.message=('합류 시연 시작. 리모들이 새 통로에 접근합니다.' if self.search.gate else
+                          '2단계 시작. 리모 1이 먼저 출구를 통과합니다.')
         return response
 
     def begin_mission(self):
@@ -257,9 +328,10 @@ class Runtime(Node):
         m.data=array.array('b',(np.where(pixels==205,-1,np.where(pixels<200,100,0)) if self.course else np.where(pixels<200,100,0)).astype('int8').tobytes())
         self.map_pub.publish(m)
         for i, publisher in enumerate(self.navigation_maps):
-            peer = self.engine.robots[1-i]
             navigation = np.frombuffer(m.data, dtype=np.int8).reshape(pixels.shape).copy()
-            if peer['ready']:
+            for j, peer in enumerate(self.engine.robots):
+                if j == i or not peer['ready']:
+                    continue
                 x, y = peer['xy']
                 navigation[((self.grid.x-x)**2 + (self.grid.y-y)**2 <= PEER_MAP_RADIUS**2)[::-1]] = 100
             peer_map = OccupancyGrid(header=m.header, info=m.info)
@@ -300,7 +372,8 @@ class Runtime(Node):
             return Status.RUNNING
         r=self.engine.robots[i];version=r['version']
         if i in self.sending:return Status.RUNNING
-        if r['role']=='work' and self.engine.jobs.get(r['task'],{}).get('work_zone_radius') is not None:
+        paired = self.pair is not None and i == 0
+        if (not paired or self.versions.get(i)==version) and r['role']=='work' and self.engine.jobs.get(r['task'],{}).get('work_zone_radius') is not None:
             if self.engine.in_work_area(r):
                 # End navigation at the service surface, then wait for actual stopping/quorum.
                 if i in self.handles:
@@ -309,7 +382,11 @@ class Runtime(Node):
                 self.versions[i]=version;r['nav_status']='work_area'
                 self.stops[i].publish(Twist())
                 return Status.RUNNING
-            if r['nav_status']=='work_area':self.versions.pop(i,None)
+            if r['nav_status']=='work_area':
+                if paired:
+                    self.halt_pair('가상 리모1이 작업 구역을 이탈했습니다.')
+                    return Status.FAILURE
+                self.versions.pop(i,None)
         if self.versions.get(i)!=version:
             if i in self.handles:
                 if self.course and not self.course_real:
@@ -329,12 +406,27 @@ class Runtime(Node):
             goal.pose.pose.position.x=float(r['target'][0]);goal.pose.pose.position.y=float(r['target'][1])
             yaw=math.atan2(r['target'][1]-r['xy'][1],r['target'][0]-r['xy'][0])
             goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
+            if paired:
+                try:
+                    self.pair.dispatch(version, [float(r['target'][0]), float(r['target'][1]), yaw],
+                                       doorway=self.search.is_door_waypoint(r['target']))
+                except RuntimeError as exc:
+                    self.halt_pair(str(exc))
+                    return Status.FAILURE
             self.sending.add(i);self.progress[i]=(self.engine.time,list(r['xy']))
+            def failed():
+                if paired:
+                    self.halt_pair('가상 리모1 Nav2 목표 실패')
+                else:
+                    self.engine.failed(i,version)
             def accepted(f):
                 self.sending.discard(i)
                 try:h=f.result()
-                except Exception:self.engine.failed(i,version);return
-                if not h.accepted:self.engine.failed(i,version);return
+                except Exception:failed();return
+                if not h.accepted:failed();return
+                if self.pair and (self.pair.fault or r['version'] != version):
+                    h.cancel_goal_async()
+                    return
                 self.handles[i]=h;r['nav_status']='navigating'
                 def done(f):
                     if self.handles.get(i) is h:
@@ -343,8 +435,9 @@ class Runtime(Node):
                     if r['version']!=version:return
                     try:status=f.result().status
                     except Exception:status=6
+                    if paired and r['nav_status']=='work_area':return
                     if status==4:r['nav_status']='arrived'
-                    elif status!=5:self.engine.failed(i,version)
+                    elif status!=5 or paired:failed()
                 h.get_result_async().add_done_callback(done)
             self.nav_clients[i].send_goal_async(goal).add_done_callback(accepted)
         # Applies ONLY while actually navigating, never gathering/working/charging.
@@ -352,7 +445,8 @@ class Runtime(Node):
             since,p=self.progress[i]
             if math.dist(p,r['xy'])>.15:self.progress[i]=(self.engine.time,list(r['xy']))
             elif self.engine.time-since>45.:
-                self.engine.failed(i,version)
+                if paired:self.halt_pair('가상 리모1 이동 시간 초과')
+                else:self.engine.failed(i,version)
         return Status.RUNNING if r['target'] is not None else Status.SUCCESS
 
     def tick(self):
@@ -380,10 +474,24 @@ class Runtime(Node):
             self.perception_at=now
             if self.perception.update(self.engine.robots):self.publish_map()
         start_problem=''
-        if not self.started:
+        if self.pair and self.pair.fault:
+            start_problem = self.pair.fault
+        elif not self.started:
             if self.manual_start:
-                if self.preparation is None:
+                if self.pair:
+                    start_problem = self.pair_problem()
+                    if start_problem and start_problem != self.last_prepare_problem:
+                        self.get_logger().info(start_problem)
+                    self.last_prepare_problem = start_problem
+                    ready = not start_problem
+                elif self.preparation is None:
                     ready=self.fleet_ready()
+                    if ready and self.search.gate:
+                        start_problem = self.search.gate.start_problem()
+                        if start_problem and start_problem != self.last_prepare_problem:
+                            self.get_logger().info(start_problem)
+                        self.last_prepare_problem = start_problem
+                        ready = not start_problem
                 else:
                     fleet_problem=self.mixed_start_problem()
                     self.preparation.check(wall,fleet_problem)
@@ -399,8 +507,17 @@ class Runtime(Node):
             elif self.fleet_ready():
                 self.begin_mission()
         if self.started and self.engine.phase=='RUNNING':
-            if self.fresh()==Status.SUCCESS:
+            if self.pair and (self.fresh()!=Status.SUCCESS or self.pair.fault):
+                self.halt_pair(self.pair.fault or '가상 위치·센서 갱신 중단')
+            elif self.fresh()==Status.SUCCESS:
                 self.engine.advance(dt);self.team.tick()
+                if self.course and self.search.gate and self.search.gate.phase == 'blocked':
+                    if self.pair:
+                        self.halt_pair(self.search.gate.blocker)
+                    else:
+                        self.engine.phase = 'GATE_STOPPED'
+                        for i in range(len(self.engine.robots)):
+                            self.engine.assign(i, 'idle')
                 for tree in self.robot_trees:tree.tick()
             else:
                 if self.course:
@@ -416,8 +533,16 @@ class Runtime(Node):
         obs['readiness']=dict(nav_active=self.nav_states,pose_age_s=time.monotonic()-self.last_pose,
                               action_servers=[self.nav_ready(i) for i in range(len(self.nav_clients))])
         if self.course:
+            if self.search.gate:
+                obs['readiness']['start_blocker'] = start_problem
+                obs['gate'] = self.search.gate.status()
             obs['readiness']['scan_age_s']=[round(time.monotonic()-t,3) if math.isfinite(t) else None for t in self.sensors.last]
             obs['readiness']['scan_pending']=[len(q) for q in self.sensors.pending]
+            if self.pair:
+                obs['readiness'].update(prepared_pose=self.cfg['phase2_prepared_pose'],
+                    start_blocker=start_problem, paired=dict(state=self.pair.state,
+                    command_id=self.pair.version, fault=self.pair.fault,
+                    waiting=self.engine.waiting_for_pair(self.engine.robots[0])))
             if self.preparation is not None:
                 pose_problem=self.sensors.real_pose_problem
                 obs['readiness'].update(
@@ -471,7 +596,7 @@ class Runtime(Node):
             m.pose.position.x=float(xy[0]);m.pose.position.y=float(xy[1]);m.pose.position.z=.2
             m.pose.orientation.z=math.sin(yaw/2);m.pose.orientation.w=math.cos(yaw/2)
             m.scale.x=.6;m.scale.y=.25;m.scale.z=.2;m.color.a=1.
-            m.color.r,m.color.g,m.color.b=((.1,.85,1.) if r['id']==0 else (.9,.2,.8)) if self.course else (.3,.65,.9)
+            m.color.r,m.color.g,m.color.b=COLORS[r['id']] if self.course else (.3,.65,.9)
             markers.markers.append(m)
         for key,j in obs['tasks'].items():
             m=Marker();m.header.frame_id='map';m.ns='tasks';m.id=int(key);m.type=Marker.TEXT_VIEW_FACING;m.action=Marker.ADD
@@ -535,6 +660,8 @@ def main():
     try:rclpy.spin(node)
     except KeyboardInterrupt:pass
     finally:
+        if node.pair:
+            node.pair.close()
         if node.preparation is not None and rclpy.ok():
             node.preparation.cancel_check()
         if node.course and rclpy.ok():

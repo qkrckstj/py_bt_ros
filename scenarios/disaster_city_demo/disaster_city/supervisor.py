@@ -15,6 +15,37 @@ from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster
 
 
+def bubble(world, index, radius, color, sensors):
+    # Flat translucent disc and a high-contrast rim, without physics or returns.
+    points = []
+    faces = []
+    for k in range(64):
+        angle = k * math.tau / 64
+        for r in (radius-.022, radius):
+            points.append(f'{r*math.cos(angle)} {r*math.sin(angle)} 0')
+        n = (2*k+2) % 128
+        faces.extend([2*k, 2*k+1, n+1, n, -1])
+    world.getRoot().getField('children').importMFNodeFromString(-1, f"""
+        DEF BUBBLE_{index} Transform {{ children [
+          Shape {{ castShadows FALSE
+            appearance DEF DISC_{index} PBRAppearance {{ baseColor {color} transparency .78 metalness 0 }}
+            geometry Cylinder {{ radius {radius} height .002 subdivision 64 }} }}
+          Shape {{ castShadows FALSE
+            appearance DEF RIM_{index} PBRAppearance {{ emissiveColor {color} baseColor 0 0 0 metalness 0 }}
+            geometry IndexedFaceSet {{ solid FALSE
+              coord Coordinate {{ point [ {', '.join(points)} ] }}
+              coordIndex [ {' '.join(map(str,faces))} ] }} }}
+        ] }}""")
+    node = world.getFromDef(f'BUBBLE_{index}')
+    for sensor in sensors:
+        if sensor:
+            node.setVisibility(sensor, False)
+    return (node.getField('translation'),
+            world.getFromDef(f'DISC_{index}').getField('baseColor'),
+            world.getFromDef(f'RIM_{index}').getField('emissiveColor'),
+            list(map(float, color.split())))
+
+
 def main():
     world=Supervisor();rclpy.init();node=rclpy.create_node('city_simulation_localization')
     tf=TransformBroadcaster(node);pub=node.create_publisher(String,'/disaster/sim_poses',10)
@@ -39,14 +70,21 @@ def main():
                if os.environ.get('CITY_YOLO') == '1' and cfg.get('course_search')
                and not (i == 0 and os.environ.get('CITY_MR') == '1')]
     badges=[]
+    bubbles=[]
+    if cfg.get('merge_gate'):
+        from disaster_city.work_course.gate import BUBBLE, warning_indices
     if cfg.get('course_search'):
-        for i,color in enumerate(['0.1 0.85 1','0.9 0.2 0.8']):
+        from disaster_city.work_course.gate import COLORS
+        for i in range(len(robots)):
+            color = ' '.join(map(str, COLORS[i]))
             world.getRoot().getField('children').importMFNodeFromString(-1,
                 f'DEF LIMO_BADGE_{i} Transform {{ children [ Shape {{ appearance PBRAppearance {{ emissiveColor {color} }} geometry Sphere {{ radius .055 }} }} ] }}')
             badge=world.getFromDef(f'LIMO_BADGE_{i}')
             for sensor in lasers + cameras:
                 if sensor:badge.setVisibility(sensor,False)
             badges.append(badge.getField('translation'))
+            if cfg.get('merge_gate'):
+                bubbles.append(bubble(world,i,BUBBLE,color,lasers+cameras))
         for i in range(len(cfg['tasks'])):
             incident=world.getFromDef(f'INCIDENT_{i}')
             for laser in lasers:
@@ -67,11 +105,18 @@ def main():
         tick+=1
         if tick%5:continue
         now=world.getTime(); poses=[]
+        gate=observation.get('gate',{})
+        red=warning_indices([r.getPosition()[:2] for r in robots]) if bubbles else set()
         if os.environ.get('CITY_MR')=='1' and physical.get('valid') and time.monotonic()-physical.get('received',0)<.6:
             p=physical['pose'];robots[0].getField('translation').setSFVec3f([p[0],p[1],.145]);robots[0].getField('rotation').setSFRotation([0.,0.,1.,p[2]])
         for i,r in enumerate(robots):
             p=r.getPosition();mat=r.getOrientation();yaw=math.atan2(mat[3],mat[0]);vel=r.getVelocity()
             if badges:badges[i].setSFVec3f([p[0],p[1],p[2]+.29])
+            if bubbles:
+                center, disc, rim, color = bubbles[i]
+                center.setSFVec3f([p[0],p[1],.018])
+                disc.setSFColor([1.,.04,.02] if i in red else color)
+                rim.setSFColor([1.,.02,.01] if i in red else color)
             poses.append(dict(xy=p[:2],yaw=yaw,speed=math.hypot(vel[0],vel[1]),velocity=vel[:2]))
             if i in odom and not (i==0 and os.environ.get('COURSE_REAL_DDS')=='1'):
                 o=odom[i];q=o.pose.pose.orientation;oy=2*math.atan2(q.z,q.w);a=yaw-oy
@@ -84,7 +129,7 @@ def main():
                 tf.sendTransform(t)
         pub.publish(String(data=json.dumps(dict(time_s=now,robots=poses))))
         if tick%25:continue
-        if tick%1000==0 and os.environ.get('CITY_AUTO_SCREENSHOTS','0')=='1':
+        if (tick == 400 or tick%1000==0) and os.environ.get('CITY_AUTO_SCREENSHOTS','0')=='1':
             world.exportImage(str(Path(__file__).resolve().parent/'runtime/webots.png'),90)
         world.setLabel(0,f'URBAN DISASTER | {len(robots)} LIMO | '+('KNOWN TASKS' if cfg.get('tasks_known') else 'HIDDEN TASKS'),.02,.02,.035,0xFFFFFF,0,'Arial')
         world.setLabel(1,f"{observation.get('phase','PREPARING')} | {observation.get('time_s',0):.0f}s | {observation.get('policy','Preparing policy')}",.02,.065,.029,0xFFFFFF,0,'Arial')
@@ -96,6 +141,15 @@ def main():
             real=os.environ.get('CITY_MR')=='1'
             world.setLabel(3,'LIMO 1 | '+('REAL (live twin)' if real and physical.get('valid') and time.monotonic()-physical.get('received',0)<1 else 'REAL (waiting for pose)' if real else 'SIM (hardware start)'),.02,.145,.028,0x19D9FF,0,'Arial')
             world.setLabel(4,'LIMO 2 | '+'VIRTUAL',.02,.185,.028,0xE633CC,0,'Arial')
+            if len(robots) == 3:
+                world.setLabel(7,'LIMO 3 | VIRTUAL',.02,.225,.028,0xFFC20A,0,'Arial')
+            if bubbles:
+                stage = gate.get('stage','')
+                title = {'approach':'APPROACH', 'yield':'LIMO 1 MOVING ASIDE',
+                         'pass':'LIMO 2 PASSING', 'resume':'LIMO 1 FOLLOWING',
+                         'done':'EXPLORING', 'blocked':'NO SAFE PATH'}.get(stage,'READY')
+                world.setLabel(6, ('CONFLICT | ' if red else '')+title, .02,.28,.032,
+                               0xFF4338 if red else 0x19D9FF if stage == 'yield' else 0xFFFFFF,0,'Arial')
             fires=[j for j in observation.get('tasks',{}).values() if j['kind']=='fire']
             fire=next((j for j in fires if j['state']!='done'), fires[-1] if fires else None)
             if fire:
@@ -104,7 +158,7 @@ def main():
                         'FIRE GREW - SUPPORT NEEDED' if fire.get('escalated') else 'ASSEMBLING')
                 crew=fire['minimum'] if fire['state']=='done' else fire['arrived']
                 world.setLabel(5,f"FIRE | {crew}/{fire['minimum']} | {status} | {100*fire['progress_s']/fire['seconds']:.0f}%",
-                               .02,.23,.032,0xFF8A60 if fire.get('escalated') and fire['state']=='paused' else 0xFFD77A,0,'Arial')
+                               .02,.33,.032,0xFF8A60 if fire.get('escalated') and fire['state']=='paused' else 0xFFD77A,0,'Arial')
         if os.environ.get('CITY_MR')=='1' and not cfg.get('course_search'):
             bounds=cfg['robot_goal_bounds']['0'];size=f'{bounds[2]-bounds[0]:.2f} x {bounds[3]-bounds[1]:.2f} m'
             world.setLabel(3,'MR ROBOT 1 | '+size+' | 1:1 | '+('CONNECTED' if physical.get('valid') else 'WAITING REAL POSE'),.02,.145,.023,0xA9D5B5,0,'Arial')

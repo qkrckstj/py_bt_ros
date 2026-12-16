@@ -1,8 +1,10 @@
 """Small collision-cone-inspired velocity filter, not the paper's formal CBF controller."""
 import math
 
+DEFAULT_SEPARATION = .64
 
-def cone_risk(a, b, velocity, horizon=2.5, separation=.64):
+
+def cone_risk(a, b, velocity, horizon=2.5, separation=DEFAULT_SEPARATION):
     px,py=b['xy'][0]-a['xy'][0],b['xy'][1]-a['xy'][1]
     bx,by=b.get('velocity',[0.,0.])
     vx,vy=bx-velocity[0],by-velocity[1]
@@ -11,7 +13,7 @@ def cone_risk(a, b, velocity, horizon=2.5, separation=.64):
     return math.hypot(px+t*vx,py+t*vy)<separation
 
 
-def filter_command(index, robots, v, w, free=lambda x,y: True):
+def filter_command(index, robots, v, w, free=lambda x,y: True, separation=DEFAULT_SEPARATION, smooth=False):
     a=robots[index];x,y=a['xy'];yaw=a['yaw']
     peers=[r for j,r in enumerate(robots) if j!=index and math.dist(a['xy'],r['xy'])<2.5]
     if not peers or abs(v)<1e-5:return v,w,'clear'
@@ -23,11 +25,16 @@ def filter_command(index, robots, v, w, free=lambda x,y: True):
             if not free(px,py):return False
             for b in peers:
                 bx,by=b.get('velocity',[0.,0.]);t=k*.1
-                if math.hypot(px-b['xy'][0]-bx*t,py-b['xy'][1]-by*t)<.64:return False
+                if math.hypot(px-b['xy'][0]-bx*t,py-b['xy'][1]-by*t)<separation:return False
         return True
     velocity=[v*math.cos(yaw),v*math.sin(yaw)]
-    if not any(cone_risk(a,b,velocity) for b in peers) and safe(v,w):return v,w,'clear'
+    if not any(cone_risk(a,b,velocity,separation=separation) for b in peers) and safe(v,w):return v,w,'clear'
     if safe(v,w):return v,w,'clear'
+    if smooth:
+        # Keep the Nav2 turn while matching the pace of the robot ahead.
+        for scale in (.8, .65, .5, .35, .2):
+            if safe(v*scale, w*scale):
+                return v*scale, w*scale, 'follow'
     # Consistent right-side preference breaks the symmetric head-on choice.
     for cv,cw in [(v*.5,-.6),(v*.5,.6),(v*.25,-.8),(v*.25,.8),(v*.25,w)]:
         if safe(cv,cw):return cv,cw,'avoid'

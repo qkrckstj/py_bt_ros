@@ -22,7 +22,7 @@ class CourseMap(CityGrid):
         self.inspected = np.zeros(self.pixels.shape, bool)
         self.scan_coverage = np.zeros(self.pixels.shape, dtype=np.uint8)
 
-    def scan(self, pose, ranges, angle_min, increment, minimum, maximum, *, peer_xy=None, robot_id=None):
+    def scan(self, pose, ranges, angle_min, increment, minimum, maximum, *, peer_xy=None, robot_id=None, peers=()):
         if len(ranges)==0 or increment <= 0 or maximum <= minimum:
             return
         x, y, yaw = pose
@@ -35,11 +35,11 @@ class CourseMap(CityGrid):
         limit = np.minimum(length, min(2.0, maximum))
         free = valid & (distance < limit-self.resolution*.65)
         hit = valid & (length < min(2.0, maximum)) & (abs(distance-length) <= self.resolution*.65)
-        if peer_xy is not None:
+        for peer in peers if peer_xy is None else [peer_xy, *peers]:
             # Exclude returns from the other LIMO from the persistent map only.
             # Keep the measured range limit: nothing behind a peer becomes free.
             # Footprint half-diagonal ~0.20 m plus one cell of pose/scan margin.
-            px,py=peer_xy
+            px,py=peer
             hit &= (self.x-px)**2 + (self.y-py)**2 > .25**2
         if robot_id is not None:
             self.scan_coverage[free] |= 1 << robot_id
