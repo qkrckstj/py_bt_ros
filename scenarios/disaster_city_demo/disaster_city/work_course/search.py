@@ -104,7 +104,7 @@ class Search:
         if self.gate and not self.exited(r['id']):
             if self.gate.problems[r['id']]:
                 return self.gate.problems[r['id']]
-            if r['id'] == 0 and self.gate.phase == 'yield':
+            if r['id'] == self.gate.yielding:
                 return '바깥쪽으로 양보하며 이동'
             return '좁은 통로 통과' if r['id'] else '통로 진입'
         if not self.exited(r['id']):
@@ -171,7 +171,10 @@ class Search:
 
         # Free up the other side when nobody is surveying. Avoid sending an
         # idle robot behind a peer with an active search goal.
-        if deferred and not any(r['role']=='survey' for r in outdoor):
+        if self.gate:
+            for robot in deferred:
+                self.assign_fallback_survey(robot, outdoor)
+        elif deferred and not any(r['role']=='survey' for r in outdoor):
             self.assign_survey(deferred[0], outdoor)
         return Status.SUCCESS
 
@@ -197,18 +200,54 @@ class Search:
             if not self.exited(i):
                 avoid.extend(self.gate.remaining(i) if self.gate else self.exit_routes[i][self.exit_steps[i]:])
         self.reserve_exit(obs)
-        sites=self.grid.sites(outdoor,avoid,robot_id=robot['id'],side=side)
-        if self.gate and not all(self.gate.cleared):
-            # Stay on the far side of the exit until peers clear the turn.
-            from .merge import CLEAR
-            sites = [p for p in sites if p[1] >= CLEAR[1] - .2]
-            if not sites and side is not None:
-                return self.assign_survey(robot, outdoor)
+        sites=self.grid.sites(outdoor,avoid,robot_id=robot['id'],side=side,
+                              minimum_y=self.exit_survey_minimum())
         if not sites:
             return False
         proposals=self.policy.decide(obs,sites)
         self.dispatch(proposals)
         return bool(proposals)
+
+    def exit_survey_minimum(self):
+        if self.gate and not all(self.gate.cleared):
+            from .merge import CLEAR
+            return CLEAR[1] - .2
+        return None
+
+    def assign_fallback_survey(self, robot, outdoor):
+        """Release the territory preference while keeping path clearance."""
+        from .gate import SEPARATION, WALL_Y
+        m = self.mission
+        original = robot['xy']
+        peers = [other for other in m.robots if other['id'] != robot['id'] and other['ready']]
+        reserved = [p for other in peers for p in (other['xy'], other['target']) if p]
+        reserved.extend(p for i, clear in enumerate(self.gate.cleared)
+                        if not clear for p in self.gate.remaining(i))
+        reserved.extend(p for _,p in self.blocked)
+        reserved.extend(p for job in m.jobs.values() if job['state'] != 'done'
+                        for p in job.get('work_positions', [job['xy']]))
+        # Apply the gate boundary before ranking, so usable sites cannot be
+        # crowded out by higher-ranked goals on the other side of the wall.
+        minimum_y = self.exit_survey_minimum() or WALL_Y + .28
+        sites = self.grid.sites(outdoor, reserved, robot_id=robot['id'],
+                                minimum_y=minimum_y, share_territory=True)
+        for point in sites:
+            if math.dist(point, original) < .35:
+                continue
+            path = self.grid.path(original, point)
+            if not path or any(p[1] < min(original[1], minimum_y)-.1 for p in path):
+                continue
+            # Give stationary peers and approaching peers room. Allow a
+            # robot already close to a peer to move away from it.
+            if any(math.dist(p, other['xy']) < min(SEPARATION, math.dist(original, other['xy']))-.02
+                   for p in path for other in peers):
+                continue
+            if any(math.dist(point, p) < SEPARATION for p in reserved):
+                continue
+            m.assign(robot['id'], 'survey', point)
+            m.event('fallback_survey', robot=robot['id'], target=point)
+            return True
+        return False
 
     def dispatch(self,proposals):
         for proposal in proposals:

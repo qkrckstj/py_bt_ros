@@ -86,7 +86,8 @@ class CourseMap(CityGrid):
         # at a wall does not attract a fresh navigation goal.
         return np.count_nonzero(np.count_nonzero(clear & (values==205), axis=-1)>=4, axis=-1)
 
-    def sites(self, robots, avoid, *, robot_id=None, side=None):
+    def sites(self, robots, avoid, *, robot_id=None, side=None, minimum_y=None,
+              share_territory=False):
         free = np.asarray(self.free)>240
         components, _ = label(free)
         idle = [r for r in robots if r['ready'] and r['role']=='idle'
@@ -108,6 +109,8 @@ class CourseMap(CityGrid):
         open_floor = []
         for row,col in zip(*np.where(np.isin(components,list(connected)))):
             p = self.center((col,row))
+            if minimum_y is not None and p[1] < minimum_y:
+                continue
             if side is not None:
                 split_x,left = side
                 if (p[0]<split_x)!=left:
@@ -120,7 +123,8 @@ class CourseMap(CityGrid):
             robot = min(idle, key=lambda r:math.dist(p,r['xy']))
             x,y = robot['xy']
             travel = math.dist(p,robot['xy'])
-            if any(math.dist(p,r['xy'])<max(.8,travel) or
+            peer_distance = .8 if share_territory else max(.8,travel)
+            if any(math.dist(p,r['xy'])<peer_distance or
                    (r['target'] and math.dist(p,r['target'])<.8) for r in busy):
                 continue
             bearing = math.atan2(p[1]-y,p[0]-x)
@@ -149,6 +153,6 @@ class CourseMap(CityGrid):
         for _,p in sorted(options):
             if all(math.dist(p,q)>.8 for q in goals):
                 goals.append(list(p))
-                if len(goals)==5:
+                if len(goals)==(12 if share_territory else 5):
                     break
         return goals

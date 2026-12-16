@@ -10,8 +10,9 @@ ENTRY = (GATE_CENTER_X+.08, .85)
 THROUGH = (GATE_CENTER_X, 1.45)
 CLEAR = (-1.36, 2.46)
 # Pull out below the lane. The LIMO can drive an arc instead of strafing.
-WIDER_PULLOUTS = ((-.79, -.24), (-.96, -.22), (-1.02, -.20))
-PULLOUTS = ((-1.06, .02), (-.93, -.10), (-.83, -.16))
+WIDER_PULLOUTS = ((-.79, -.24), (-.72, -.22))
+PULLOUTS = ((-.83, -.16), (-.93, -.10))
+YIELD_PRIORITY = (2, 0, 1)  # Yellow, blue, pink.
 
 
 def predict(path, distance):
@@ -32,7 +33,7 @@ def conflict(paths, speeds, horizon=5.):
     return False
 
 
-def pullout(grid, start, priority_path, *, yaw=None):
+def pullout(grid, start, priority_path, *, yaw=None, candidates=None):
     # Check the entire detour and reserve the through robot's swept path.
     length = sum(math.dist(a, b) for a, b in zip(priority_path, priority_path[1:]))
     lane = [predict(priority_path, k*.04) for k in range(math.ceil(length/.04)+1)]
@@ -42,16 +43,16 @@ def pullout(grid, start, priority_path, *, yaw=None):
         wide = tuple(p for p in WIDER_PULLOUTS
                      if abs(math.remainder(math.atan2(p[1]-start[1], p[0]-start[0])-yaw,
                                           math.tau)) <= math.radians(35))
-    for p in (*wide, *PULLOUTS):
+    for p in (*wide, *PULLOUTS) if candidates is None else candidates:
         path = grid.path(start, p)
-        if not path or math.dist(path[-1], p) > .06:
+        if math.dist(start, p) < .22 or not path or math.dist(path[-1], p) > .06:
             continue
         if not grid.visible(start, p):
             continue
         length_to_side = math.dist(start, p)
         segment = [predict([start, p], k*.04)
                    for k in range(math.ceil(length_to_side/.04)+1)]
-        if p in wide and any(grid.free.getpixel(grid.cell(q)) <= 200 for q in segment[1:]):
+        if (p in wide or candidates is not None) and any(grid.free.getpixel(grid.cell(q)) <= 200 for q in segment[1:]):
             continue
         if any(math.dist(q, priority_path[0]) < SEPARATION for q in segment):
             continue
@@ -69,6 +70,8 @@ class GatePassage:
         self.since = [mission.time]*n
         self.warning = False
         self.side = None
+        self.yielding = None
+        self.yielded = set()
         self.routes = [[list(p) for p in route] for route in (
             (APPROACH, FOLLOW, THROUGH, (-.78, WALL_Y+.48)),
             (ENTRY, THROUGH, CLEAR))]
@@ -95,28 +98,74 @@ class GatePassage:
                 return f'리모{i+1} 합류 접근점 {p}까지 관측된 경로가 없습니다. 출발 자세와 스캔을 확인하세요.'
         return ''
 
-    def follow_target(self, p):
-        """If the bend is occupied, keep moving along the outside of the turn."""
+    def yield_point(self, i, other):
+        robot = self.m.robots[i]
+        x, y = robot['xy']
+        candidates = None
+        if i != 0:
+            yaw = robot['yaw']
+            candidates = [
+                (x + length*math.cos(yaw + math.radians(turn)),
+                 y + length*math.sin(yaw + math.radians(turn)))
+                for turn in (25, -25, 35, -35) for length in (.42, .30)
+            ]
+            candidates = [p for p in candidates if p[1] < WALL_Y-.18]
+        return pullout(self.m.grid, robot['xy'], other,
+                       yaw=None if self.m.pair else robot['yaw'], candidates=candidates)
+
+    def choose_yield(self, i, peer_id):
+        """Prefer yellow, then blue, then pink among robots able to pull aside."""
         m = self.m
-        first, second = m.robots[:2]
-        if self.cleared[1] or tuple(p) not in (FOLLOW, THROUGH):
-            return p
-        if not second['ready']:
+        clearance = SEPARATION + EXIT_ARRIVAL_RADIUS
+        if self.yielding is not None:
             return None
-        other = [second['xy'], *self.remaining(1)]
-        speed = m.cfg['speed_mps']
-        paths = [[first['xy'], p], other]
-        risk = conflict(paths, (.22 if m.cfg.get('phase2_paired') else speed, speed))
-        # Keep the next goal clear even if robot 2 pauses to turn.
-        if not risk and math.dist(second['xy'], p) >= SEPARATION + EXIT_ARRIVAL_RADIUS:
-            return p
-        if tuple(p) == FOLLOW and self.side is None:
-            self.side = pullout(m.grid, first['xy'], other,
-                                    yaw=None if m.pair else first['yaw'])
-            if self.side:
-                self.routes[0].insert(self.steps[0], self.side)
-                return self.side
+        for candidate in YIELD_PRIORITY:
+            if candidate not in (i, peer_id) or candidate in self.yielded:
+                continue
+            robot = m.robots[candidate]
+            if (not robot['ready'] or robot['xy'][1] >= WALL_Y-.18
+                    or (candidate != i and robot['target'] is not None)
+                    or m.waiting_for_pair(robot)):
+                continue
+            priority = peer_id if candidate == i else i
+            other = [m.robots[priority]['xy'], *self.remaining(priority)]
+            p = self.yield_point(candidate, other)
+            if p is None:
+                continue
+            move = [robot['xy'], p]
+            end_distance = math.dist(*move)
+            others = [r['xy'] for j, r in enumerate(m.robots) if j != candidate and r['ready']]
+            if any(math.dist(p, xy) < clearance or any(
+                    math.dist(predict(move, k*.04), xy) < SEPARATION
+                    for k in range(math.ceil(end_distance/.04)+1)) for xy in others):
+                continue
+            self.side, self.yielding = p, candidate
+            self.yielded.add(candidate)
+            self.routes[candidate].insert(self.steps[candidate], p)
+            m.event('gate_yield', robot=candidate, other=priority, target=p)
+            if candidate == i:
+                return p
+            m.assign(candidate, 'survey', p)
+            return None
         return None
+
+    def follow_target(self, i, p):
+        m = self.m
+        robot = m.robots[i]
+        speed = m.cfg['speed_mps']
+        pace = .22 if i == 0 and m.cfg.get('phase2_paired') else speed
+        for j, peer in enumerate(m.robots):
+            if j == i or not peer['ready'] or self.cleared[j]:
+                continue
+            # Use path prediction near the merge. Once a robot is in the
+            # narrow lane, a free forward segment is its only alternative.
+            priority_path = [peer['xy'], peer['target']] if peer['target'] else [peer['xy']]
+            overlaps = math.dist(peer['xy'], p) < SEPARATION + EXIT_ARRIVAL_RADIUS
+            approaching = robot['xy'][1] < WALL_Y-.18
+            risk = approaching and conflict([[robot['xy'], p], priority_path], (pace, speed))
+            if overlaps or risk:
+                return self.choose_yield(i, j) if approaching else None
+        return p
 
     def open_segment(self, i, target):
         """Pick the furthest reachable point before the next robot."""
@@ -126,13 +175,28 @@ class GatePassage:
         margin = EXIT_ARRIVAL_RADIUS if m.pair else .08
         clearance = SEPARATION + margin
         best = None
-        for point in m.grid.path(start, target):
+        path = m.grid.path(start, target)
+        if i == 0 and self.steps[i] > 0:
+            # A grid path can initially skirt the bottom wall. After yielding,
+            # use the direct corridor to the next waypoint for short advances.
+            # Do not turn into the corner for a temporary goal.
+            if not path:
+                return None
+            length = math.dist(start, target)
+            path = [list(predict([start, target], k*.04))
+                    for k in range(1, math.ceil(length/.04))]
+        for point in path:
             if point == start or point == target:
                 continue
             if any(math.dist(point, peer) < clearance for peer in peers):
                 break
-            if (math.dist(start, point) >= .22 and m.grid.visible(start, point)
-                    and m.grid.free.getpixel(m.grid.cell(point)) > 200):
+            free = m.grid.free.getpixel(m.grid.cell(point)) > 200
+            if i == 0 and self.steps[i] > 0:
+                if not free or not m.grid.visible(start, point):
+                    break
+                if point[1] < .19:
+                    continue
+            if (math.dist(start, point) >= .22 and free and m.grid.visible(start, point)):
                 best = point
         return best
 
@@ -154,6 +218,8 @@ class GatePassage:
             self.since[i] = m.time
             self.follow_goals[i] = None
             if temporary is None:
+                if self.yielding == i and p == self.side:
+                    self.yielding = None
                 self.steps[i] += 1
                 if not self.remaining(i):
                     m.assign(i, 'idle')
@@ -161,7 +227,7 @@ class GatePassage:
                     m.event('room_exited', robot=i, xy=list(r['xy']))
                     return
                 p = self.routes[i][self.steps[i]]
-        goal = self.follow_target(p) if i == 0 else p
+        goal = self.follow_target(i, p) if self.steps[i] else p
         if goal is None or (self.steps[i] and any(j != i and peer['ready'] and
                                math.dist(peer['xy'], goal) < SEPARATION + EXIT_ARRIVAL_RADIUS
                                for j, peer in enumerate(m.robots))):
@@ -201,7 +267,7 @@ class GatePassage:
             stage = 'done'
         elif self.cleared[0]:
             stage = 'pass'
-        elif self.side and self.m.robots[0]['target'] == self.side:
+        elif self.yielding is not None:
             stage = 'yield'
         else:
             stage = 'resume' if self.steps[0] else 'approach'
@@ -212,4 +278,4 @@ class GatePassage:
 
     def status(self):
         return dict(stage=self.phase, warning=self.warning, yield_xy=self.side,
-                    blocker=self.blocker, cleared=list(self.cleared), steps=list(self.steps))
+                    yielding=self.yielding, blocker=self.blocker, cleared=list(self.cleared), steps=list(self.steps))

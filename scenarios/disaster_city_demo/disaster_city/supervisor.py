@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 from controller import Supervisor
-from task_visuals import render_panel, panel_values
+from task_visuals import render_panel, panel_values, render_speech_bubble, bubble_position
 import rclpy
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
@@ -44,6 +44,32 @@ def bubble(world, index, radius, color, sensors):
             world.getFromDef(f'DISC_{index}').getField('baseColor'),
             world.getFromDef(f'RIM_{index}').getField('emissiveColor'),
             list(map(float, color.split())))
+
+
+def show_speech_bubble(world, name, texture, sensors, width, height):
+    # Horizontal panel facing the overhead course camera, with its tail
+    # aligned to the task. No collision geometry or onboard sensor returns.
+    world.getRoot().getField('children').importMFNodeFromString(-1, f"""
+        DEF {name} Transform {{ children [
+            Shape {{ castShadows FALSE
+                appearance Appearance {{
+                    material Material {{ diffuseColor 1 1 1 emissiveColor 1 1 1 }}
+                    texture ImageTexture {{ url [ "{texture}" ] repeatS FALSE repeatT FALSE }}
+                }}
+                geometry IndexedFaceSet {{ solid FALSE
+                    coord Coordinate {{ point [ {-width/2} {-height} 0, {width/2} {-height} 0, {width/2} 0 0, {-width/2} 0 0 ] }}
+                    coordIndex [ 0 1 2 3 -1 ]
+                    texCoord TextureCoordinate {{ point [ 0 0, 1 0, 1 1, 0 1 ] }}
+                    texCoordIndex [ 0 1 2 3 -1 ]
+                }}
+            }}
+        ] }}
+    """)
+    marker = world.getFromDef(name)
+    for sensor in sensors:
+        if sensor:
+            marker.setVisibility(sensor, False)
+    return marker
 
 
 def main():
@@ -98,6 +124,8 @@ def main():
         index+=1
     media=Path(os.environ['CITY_MEDIA_DIR']) if os.environ.get('CITY_MEDIA_DIR') else None
     if media:media.mkdir(parents=True,exist_ok=True)
+    speech_bubbles = {}
+    speech_textures = {}
     recording=False;recorded=False;stopped=False;last_shot=-15.;last_event_shot='';final_frames=0
     tick=0
     while world.step(int(world.getBasicTimeStep()))!=-1:
@@ -145,20 +173,23 @@ def main():
                 world.setLabel(7,'LIMO 3 | VIRTUAL',.02,.225,.028,0xFFC20A,0,'Arial')
             if bubbles:
                 stage = gate.get('stage','')
-                title = {'approach':'APPROACH', 'yield':'LIMO 1 MOVING ASIDE',
+                title = {'approach':'APPROACH', 'yield':'MOVING ASIDE',
                          'pass':'LIMO 2 PASSING', 'resume':'LIMO 1 FOLLOWING',
                          'done':'EXPLORING', 'blocked':'NO SAFE PATH'}.get(stage,'READY')
+                if stage == 'yield' and gate.get('yielding') is not None:
+                    title = f"LIMO {gate['yielding']+1} {title}"
                 world.setLabel(6, ('CONFLICT | ' if red else '')+title, .02,.28,.032,
                                0xFF4338 if red else 0x19D9FF if stage == 'yield' else 0xFFFFFF,0,'Arial')
-            fires=[j for j in observation.get('tasks',{}).values() if j['kind']=='fire']
-            fire=next((j for j in fires if j['state']!='done'), fires[-1] if fires else None)
+            fire=next((j for j in observation.get('tasks',{}).values()
+                       if j['kind']=='fire' and j['state']!='done'), None)
             if fire:
-                status=('COMPLETE' if fire['state']=='done' else
-                        'EXTINGUISHING' if fire['state']=='working' else
+                status=('EXTINGUISHING' if fire['state']=='working' else
                         'FIRE GREW - SUPPORT NEEDED' if fire.get('escalated') else 'ASSEMBLING')
-                crew=fire['minimum'] if fire['state']=='done' else fire['arrived']
+                crew=fire['arrived']
                 world.setLabel(5,f"FIRE | {crew}/{fire['minimum']} | {status} | {100*fire['progress_s']/fire['seconds']:.0f}%",
                                .02,.33,.032,0xFF8A60 if fire.get('escalated') and fire['state']=='paused' else 0xFFD77A,0,'Arial')
+            else:
+                world.setLabel(5, '', .02, .33, .032, 0xFFD77A, 0, 'Arial')
         if os.environ.get('CITY_MR')=='1' and not cfg.get('course_search'):
             bounds=cfg['robot_goal_bounds']['0'];size=f'{bounds[2]-bounds[0]:.2f} x {bounds[3]-bounds[1]:.2f} m'
             world.setLabel(3,'MR ROBOT 1 | '+size+' | 1:1 | '+('CONNECTED' if physical.get('valid') else 'WAITING REAL POSE'),.02,.145,.023,0xA9D5B5,0,'Arial')
@@ -191,8 +222,45 @@ def main():
                 stopped=False
                 if os.environ.get('CITY_EXIT_AFTER_RECORDING')=='1':
                     world.simulationQuit(0)
+        if cfg.get('course_search'):
+            requests = {key: task for key, task in observation.get('tasks', {}).items()
+                        if task['kind'] == 'fire' and task.get('escalated')
+                        and task['state'] == 'paused' and task['arrived'] < task['minimum']
+                        and observation.get('phase') == 'RUNNING'}
+            bubbles_to_show = {
+                f'SUPPORT_HELP_{key}': ('HELP', task['xy'], 1.42, .71)
+                for key, task in requests.items()
+            }
+            for robot in observation.get('robots', ()):
+                task = requests.get(robot.get('task'))
+                slot = robot.get('slot')
+                if task is None or robot['role'] != 'work' or not slot or slot >= len(task['work_positions']):
+                    continue
+                i = robot['id']
+                xy = robots[i].getPosition()[:2]
+                target = task['work_positions'][slot]
+                if math.dist(xy, target) > task.get('work_zone_radius', .18):
+                    bubbles_to_show[f'SUPPORT_GOING_{i}'] = ("I'm going", xy, 1.26, .63)
+
+            # Existing scaled progress panels sit north of their incidents.
+            occupied = [(x-.90, y+.17, x+.90, y+.83)
+                        for task in observation.get('tasks', {}).values()
+                        if task['state'] != 'done' for x, y in [task['xy']]]
+            for key in speech_bubbles.keys() - bubbles_to_show.keys():
+                speech_bubbles.pop(key).remove()
+            for key, (message, xy, width, height) in bubbles_to_show.items():
+                if key not in speech_bubbles:
+                    if message not in speech_textures:
+                        filename = 'support_help.png' if message == 'HELP' else 'support_going.png'
+                        texture = Path(__file__).resolve().parent/'runtime'/filename
+                        render_speech_bubble(texture, message)
+                        speech_textures[message] = texture
+                    speech_bubbles[key] = show_speech_bubble(
+                        world, key, speech_textures[message], lasers+cameras, width, height)
+                speech_bubbles[key].getField('translation').setSFVec3f(
+                    bubble_position(xy, width, height, occupied))
         for key,task in observation.get('tasks',{}).items():
-            if cfg.get('course_search') and task['state']=='done' and task['kind']=='person':
+            if cfg.get('course_search') and task['state']=='done':
                 for prefix in ('INCIDENT_', 'TASK_'):
                     marker=world.getFromDef(prefix+key)
                     if marker:marker.remove()
@@ -202,9 +270,7 @@ def main():
             if key in visuals and visuals[key]['signature']==signature:continue
             if cfg.get('course_search') and task['kind']=='fire':
                 incident=world.getFromDef('INCIDENT_'+key)
-                if incident and task['state']=='done':
-                    incident.remove()
-                elif incident and task.get('escalated'):
+                if incident and task.get('escalated'):
                     flame=world.getFromDef('FLAME_'+key)
                     flame_pose=world.getFromDef('FLAME_POSE_'+key)
                     if flame and flame_pose:

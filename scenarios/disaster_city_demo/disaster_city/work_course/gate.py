@@ -1,12 +1,12 @@
 """Shared dimensions in metres, in the original WEGO map frame."""
 import math
 
-WALL_LEFT, WALL_RIGHT = -1.26, .53
+WALL_LEFT, WALL_RIGHT = -1.21, .53
 GATE_CENTER_X = -1.51
-WALL_Y, WALL_WIDTH = 1.10, .10
+WALL_Y, WALL_WIDTH = 1.15, .20
 LEAD_START = (.50, .04)
 SECOND_START = (.02, .69)
-THIRD_START = (-1.12, .15)
+THIRD_START = (-1.21, .36)
 COLORS = ((.1, .85, 1.), (.9, .2, .8), (1., .76, .04))
 BUBBLE = .36
 SEPARATION = 2 * BUBBLE
@@ -46,15 +46,6 @@ def warning_indices(positions):
     return {i for i, p in enumerate(positions)
             if any(i != j and bubble_warning(math.dist(p, q))
                    for j, q in enumerate(positions))}
-
-
-def validate_start(pose):
-    x, y, yaw = pose
-    if not (.20 <= x <= .85 and -.10 <= y <= .17
-            and abs(math.remainder(yaw - math.pi, math.tau)) <= math.radians(42)
-            and math.dist((x,y), SECOND_START) >= SEPARATION + .06):
-        raise ValueError('기존 문을 지난 직후 출구 쪽을 향하게 다시 배치하세요. '
-                         f'측정 자세 ({x:.2f}, {y:.2f}, {math.degrees(yaw):.1f}°)')
 
 
 def bubble_warning(distance):

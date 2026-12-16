@@ -187,7 +187,7 @@ class Runtime(Node):
         if self.pair.state != 'ready' or time.monotonic() >= self.pair.deadline:
             return '실물 준비 응답 대기'
         if not self.fleet_ready():
-            for i in range(2):
+            for i in range(len(self.nav_clients)):
                 if not self.nav_states[i] or not self.nav_ready(i):
                     return f'가상 리모{i+1} Nav2 활성화 대기'
                 if time.monotonic()-self.sensors.last[i] > 1.:
@@ -600,7 +600,7 @@ class Runtime(Node):
             markers.markers.append(m)
         for key,j in obs['tasks'].items():
             m=Marker();m.header.frame_id='map';m.ns='tasks';m.id=int(key);m.type=Marker.TEXT_VIEW_FACING;m.action=Marker.ADD
-            if self.course and j['kind']=='person' and j['state']=='done':
+            if self.course and j['state']=='done':
                 m.action=Marker.DELETE
                 markers.markers.append(m)
                 continue
@@ -608,7 +608,7 @@ class Runtime(Node):
             m.scale.z=.4;m.color.r=.2;m.color.g=.6;m.color.b=.2;m.color.a=1.
             crew=j['working']
             if self.course:
-                crew=j['minimum'] if j['state']=='done' else j['arrived']
+                crew=j['arrived']
             m.text=f"{j['kind']} {100*j['progress_s']/j['seconds']:.0f}% ({crew}/{j['minimum']})"
             if j.get('escalated') and j['state']=='paused':
                 m.text += ' SUPPORT NEEDED'
@@ -618,7 +618,7 @@ class Runtime(Node):
             radius=j.get('work_zone_radius')
             if radius is None:continue
             m=Marker();m.header.frame_id='map';m.ns='work_areas';m.id=int(key);m.type=Marker.LINE_LIST
-            if self.course and j['kind']=='person' and j['state']=='done':
+            if self.course and j['state']=='done':
                 m.action=Marker.DELETE
                 markers.markers.append(m)
                 continue

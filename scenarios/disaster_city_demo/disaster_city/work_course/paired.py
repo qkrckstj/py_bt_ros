@@ -30,9 +30,12 @@ def prepare():
     pose = json.loads(result.stdout)
     if not valid_pose(pose):
         raise ValueError('리모의 출발 자세가 유효하지 않습니다.')
-    build(phase2=True, prepared_pose=pose, merge=True)
+    cfg = build(phase2=True, prepared_pose=pose, merge=True,
+                third=os.getenv("COURSE_THIRD") == "1")
     print('실물 출발 자세 x=%.3f, y=%.3f, yaw=%.1f°' %
           (pose[0], pose[1], math.degrees(pose[2])), flush=True)
+    for i, (x, y) in enumerate(cfg['starts'][1:], 2):
+        print(f'가상 리모 {i} 출발 위치 x={x:.3f}, y={y:.3f}', flush=True)
 
 
 class Channel:

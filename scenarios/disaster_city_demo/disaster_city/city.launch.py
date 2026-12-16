@@ -99,6 +99,14 @@ def generate_launch_description():
         c['general_goal_checker'].update(xy_goal_tolerance=.22,yaw_goal_tolerance=3.14)
         c['progress_checker'].update(required_movement_radius=.1,movement_time_allowance=25.)
         c['FollowPath'].update(desired_linear_vel=cfg['speed_mps'],min_approach_linear_velocity=.08,rotate_to_heading_angular_vel=.8,max_angular_accel=10.,use_collision_detection=True)
+        if cfg.get('merge_gate') and not cfg.get('phase2_paired'):
+            # Short gate legs otherwise spend most of their length slowing.
+            # Keep obstacle scaling inside the 0.28 m inflation radius.
+            c['FollowPath'].update(
+                approach_velocity_scaling_dist=.30,
+                cost_scaling_dist=.24,
+                min_approach_linear_velocity=.09,
+            )
         if i == 0 and cfg.get('phase2_paired'):
             # Short approach segments dominate the wait for the simulated lead.
             c['FollowPath'].update(desired_linear_vel=.22, min_approach_linear_velocity=.10)

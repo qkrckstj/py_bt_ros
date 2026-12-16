@@ -38,3 +38,32 @@ def render_panel(task, path):
     d.text((20,164),detail,font=body,fill=(190,200,207,255))
     # Webots textures use power-of-two dimensions; UV mapping preserves panel aspect.
     im.resize((1024,256), getattr(Image,'Resampling',Image).LANCZOS).save(path)
+
+
+def render_speech_bubble(path, message):
+    image = Image.new('RGBA', (512, 256))
+    draw = ImageDraw.Draw(image)
+    outline = '#7b2a12' if message == 'HELP' else '#164265'
+    fill = '#fff0cb' if message == 'HELP' else '#e0f3ff'
+    draw.polygon([(213, 73), (256, 8), (299, 73)], fill=outline)
+    draw.rounded_rectangle((10, 57, 502, 248), radius=52, fill=fill,
+                           outline=outline, width=9)
+    draw.polygon([(222, 66), (256, 23), (290, 66)], fill=fill)
+    size = 116 if message == 'HELP' else 75
+    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', size)
+    draw.text((256, 152), message, font=font, fill=outline, anchor='mm')
+    image.save(path)
+
+
+def bubble_position(xy, width, height, occupied):
+    """Place a bubble beside its anchor with no overlap with task panels."""
+    x, y = xy
+    for dx, dy in ((0, -.04), (.85, -.04), (-.85, -.04),
+                   (1.2, -.10), (-1.2, -.10), (0, -.42), (0, 1.62)):
+        cx, top = x+dx, y+dy
+        bounds = (cx-width/2, top-height, cx+width/2, top)
+        if all(bounds[2] <= a or c <= bounds[0] or bounds[3] <= b or d <= bounds[1]
+               for a, b, c, d in occupied):
+            occupied.append(bounds)
+            return [cx, top, 1.]
+    return [x, y+1.62, 1.]

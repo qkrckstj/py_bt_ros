@@ -1,4 +1,5 @@
 """Single-lane phase 2, offline with no active ROS graph or SSH."""
+import json
 import math
 from types import SimpleNamespace
 
@@ -38,7 +39,7 @@ def test_sim_wall_and_installed_map(tmp_path):
     assert np.all(copy[mask] == 0) and np.array_equal(copy[~mask], original[~mask])
 
 
-@pytest.mark.parametrize('pose', [(1.45,.54,-2.35), (.5,.04,0.), (.2,.17,math.pi)])
+@pytest.mark.parametrize('pose', [(10.,10.,0.), (.15,1.15,0.)])
 def test_unsafe_start_rejected(tmp_path, pose):
     with pytest.raises(ValueError):
         build(tmp_path, phase2=True, merge=True, prepared_pose=pose)
@@ -213,9 +214,24 @@ def test_three_sim_robots_start_and_release_independently(tmp_path):
     assert not m.robots[2]['target'] in search.gate.remaining(0)
 
 
-def test_third_robot_is_sim_only(tmp_path):
-    with pytest.raises(ValueError):
-        build(tmp_path, phase2=True, merge=True, third=True, prepared_pose=(*gate.LEAD_START, math.pi))
+def test_paired3_prepares_active_layout(tmp_path, monkeypatch):
+    from disaster_city.work_course import paired, profile
+
+    pose = [.50, .04, math.pi]
+    monkeypatch.setenv('COURSE_LIMO_HOST', 'wego@example')
+    monkeypatch.setenv('COURSE_THIRD', '1')
+    monkeypatch.setattr(paired.subprocess, 'run',
+                        lambda *args, **kwargs: SimpleNamespace(stdout=json.dumps(pose)))
+    original_build = profile.build
+    layouts = []
+    monkeypatch.setattr(profile, 'build',
+                        lambda **opts: layouts.append(original_build(tmp_path, **opts)) or layouts[-1])
+    paired.prepare()
+    cfg = layouts[0]
+    assert cfg['phase2_paired'] and cfg['phase2_prepared_pose'] == pose
+    assert cfg['starts'][0] == pose[:2] and len(cfg['starts']) == 3
+    assert cfg['tasks'][3]['xy'] == [-1.08, 4.05]
+    assert cfg['tasks'][3]['crew_escalation']['work_position'] == [-1.55, 3.78]
 
 
 def test_only_close_pair_lights_up():
@@ -233,6 +249,7 @@ def test_convoy_advances_into_free_segment_while_entry_is_occupied(tmp_path):
     plan = GatePassage(m)
     plan.steps = [1, 1, 1]
     plan.side = [-.93, -.10]
+    plan.yielded.add(0)
     plan.routes[0].insert(1, plan.side)
     plan.steps[0] = 2
     plan.tick()
@@ -252,7 +269,10 @@ def test_convoy_advances_into_free_segment_while_entry_is_occupied(tmp_path):
     m.pose(1, [previous[0]+.15, previous[1]], math.pi, 0.)
     follower['nav_status'] = 'arrived'
     m.pose(2, [-1.51, 2.2], math.pi/2, .18)
-    m.pose(0, [-.5, -.22], math.pi, .18)
+    plan.steps[2] = len(plan.routes[2])-1
+    m.assign(2, "survey", plan.routes[2][-1])
+    m.pose(0, [.2, -.13], 0., .18)
+    m.assign(0, 'survey', [.55, -.13])
     plan.tick()
     assert follower['target'] == list(ENTRY)
     assert plan.follow_goals[1] is None and plan.steps[1] == 1
@@ -269,3 +289,77 @@ def test_wider_pullout_uses_a_shallow_heading(fleet):
     assert abs(math.remainder(turn+3.06, math.tau)) <= math.radians(35)
     fallback = pullout(mission.grid, start, lane, yaw=math.pi/2)
     assert fallback is None or tuple(fallback) not in WIDER_PULLOUTS
+
+
+def test_idle_robot_can_survey_while_peer_is_busy(tmp_path):
+    from disaster_city.work_course.search import Search
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    m = Mission(cfg, CourseMap(tmp_path/'city.pgm'))
+    m.phase = 'RUNNING'
+    m.pose(0, [-1.4,1.4], math.pi/2, .1)
+    m.pose(1, [-1.395,2.36], math.pi/2, 0.)
+    m.pose(2, [-1.46,3.72], math.pi/2, .15)
+    m.assign(0, 'survey', [-.78,1.58])
+    m.assign(2, 'survey', [-.30,5.15])
+    search = Search(m)
+    search.gate.cleared = [False, True, True]
+    search.gate.steps[0] = len(search.gate.routes[0])-1
+    search.policy.decide = lambda *args, **kwargs: []
+    search.allocate()
+    lead = m.robots[1]
+    assert lead['role'] == 'survey'
+    assert lead['target'][1] >= search.exit_survey_minimum()
+    assert any(e['kind'] == 'fallback_survey' and e['robot'] == 1 for e in m.events)
+    assert m.robots[0]['target'] == [-.78,1.58]
+    assert m.robots[2]['target'] == [-.30,5.15]
+
+
+def test_blue_does_not_follow_into_lower_corner(tmp_path):
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    mission = Mission(cfg, CourseMap(tmp_path/'city.pgm'))
+    mission.pose(0, [-.86, -.18], math.pi, 0.)
+    mission.pose(1, [-.82, .71], math.pi, .1)
+    mission.pose(2, [-1.51, 1.5], math.pi/2, .1)
+    gate_passage = GatePassage(mission)
+    gate_passage.steps[0] = 1
+    target = gate_passage.open_segment(0, FOLLOW)
+    assert target is None or target[1] >= .19
+    mission.pose(1, [-1.51, 1.4], math.pi/2, .1)
+    target = gate_passage.open_segment(0, FOLLOW)
+    assert target is not None and target[1] >= .19
+
+
+@pytest.mark.parametrize('pair, yellow_busy, expected', [
+    ((0,2), False, 2), ((0,2), True, 0), ((1,2), True, 1), ((1,0), False, 0)])
+def test_gate_yield_priority(tmp_path, monkeypatch, pair, yellow_busy, expected):
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    m = Mission(cfg, CourseMap(tmp_path/'city.pgm'))
+    for i, pos in enumerate([(-.2,-.1), (-.2,.70), (-1.2,.15)]):
+        m.pose(i,pos,0.,0.)
+    if yellow_busy:
+        m.assign(2, 'survey', [-1.43,.85])
+    passage = GatePassage(m)
+    points = [(0.20,-.2), (0.20,.85), (-1.5,.35)]
+    monkeypatch.setattr(passage, 'yield_point', lambda i, path: points[i])
+    passage.choose_yield(*pair)
+    assert passage.yielding == expected
+    assert passage.routes[expected][0] == points[expected]
+    if yellow_busy:
+        assert m.robots[2]['target'] == [-1.43,.85]
+
+@pytest.mark.parametrize('pose', [(.41,.05,math.radians(-167.1)), (.20,.17,math.pi),
+                                  (.50,.04,0.)])
+def test_paired3_stages_followers_around_live_pose(tmp_path, pose):
+    cfg = build(tmp_path, phase2=True, merge=True, third=True, prepared_pose=pose)
+    assert cfg['starts'][0] == list(pose[:2])
+    assert cfg['start_yaws'][0] == pose[2]
+    starts = cfg['starts']
+    for i in range(len(starts)):
+        for j in range(i):
+            assert math.dist(starts[i], starts[j]) >= gate.SEPARATION + .06
+    for start, preferred in zip(starts[1:], (gate.SECOND_START, gate.THIRD_START)):
+        assert math.dist(start, preferred) <= .80
+    if math.dist(pose[:2], gate.SECOND_START) < gate.SEPARATION + .06:
+        assert starts[1] != list(gate.SECOND_START)
