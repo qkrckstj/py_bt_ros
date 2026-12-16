@@ -363,3 +363,125 @@ def test_paired3_stages_followers_around_live_pose(tmp_path, pose):
         assert math.dist(start, preferred) <= .80
     if math.dist(pose[:2], gate.SECOND_START) < gate.SEPARATION + .06:
         assert starts[1] != list(gate.SECOND_START)
+
+
+def test_sim3_blue_rechecks_unvisited_floor_after_last_rescue(tmp_path):
+    from disaster_city.work_course.search import Search
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    grid = CourseMap(tmp_path/'city.pgm')
+    m = Mission(cfg, grid)
+    m.phase = 'RUNNING'
+    search = Search(m)
+    search.gate.cleared = [True]*3
+    grid.inspected[:] = True
+    grid.scan_coverage[:] = 2
+    for i, pos in enumerate([(-.04, 5.21), (-1.15, 4.45), (-1.50, 3.64)]):
+        m.pose(i, pos, math.pi, 0.)
+        grid.visited |= np.hypot(grid.x-pos[0], grid.y-pos[1]) <= .23
+    m.discover(3, 'yolo', 1)
+    fire = m.jobs['3']
+    fire.update(minimum=2, maximum=2, state='paused', escalated=True)
+    fire['work_positions'].append(fire['crew_escalation']['work_position'])
+    for slot, point in enumerate(fire['work_positions']):
+        m.assign(slot+1, 'work', point, '3', slot)
+    blue = m.robots[0]
+    search.allocate()
+    assert blue['role'] == 'survey' and grid.visible(blue['xy'], blue['target'])
+    assert math.dist(blue['xy'], blue['target']) >= .65
+    assert not grid.visited[grid.cell(blue['target'])[::-1]]
+    assert all(other['task']=='3' and math.dist(blue['target'], other['target']) >= gate.SEPARATION
+               for other in m.robots[1:])
+    assert any(e['kind']=='fallback_survey' and e['robot']==0 for e in m.events)
+    # No artificial patrol when no new viewpoints remain.
+    grid.visited[:] = True
+    m.assign(0, 'idle')
+    m.time += 2
+    search.allocate()
+    assert blue['target'] is None and '추가 탐색지' in search.activity(blue)
+
+
+def test_going_bubble_tracks_above_robot_without_covering_panels(tmp_path):
+    from disaster_city.task_visuals import bubble_position, render_speech_bubble
+    pos = [.3, 2.5]
+    w, h = 1.26, .63
+    occupied = []
+    x, top, z = bubble_position(pos, w, h, occupied, above=True)
+    assert x == pos[0] and top-h == pytest.approx(pos[1]+.2)
+    left, bottom, right, upper = occupied[0]
+    x, top, z = bubble_position(pos, w, h, occupied, above=True)
+    assert top-h >= pos[1]+.19
+    assert x+w/2 <= left or x-w/2 >= right or top-h >= upper
+    render_speech_bubble(tmp_path/'going.png', "I'm going")
+    image = Image.open(tmp_path/'going.png')
+    alpha = np.array(image)[:, :, 3]
+    assert alpha[243, 256] and np.count_nonzero(alpha[243]) < 40
+    assert np.count_nonzero(alpha[10]) > 300
+
+
+def test_sim3_blue_uses_free_approach_before_another_pullout(tmp_path):
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    m = Mission(cfg, CourseMap(tmp_path/'city.pgm'))
+    m.pose(0, [-.26, -.01], math.pi, 0.)
+    m.pose(1, [-1.15, .73], math.pi, .15)
+    m.pose(2, [-1.52, 1.55], math.pi/2, .18)
+    m.assign(1, 'survey', list(ENTRY))
+    m.assign(2, 'survey', list(CLEAR))
+    plan = GatePassage(m)
+    plan.steps[0] = 1
+    plan.advance(0)
+    goal = m.robots[0]['target']
+    assert goal and goal == plan.follow_goals[0]
+    assert plan.yielding is None and goal[1] > m.robots[0]['xy'][1]
+    assert math.dist(goal, m.robots[1]['xy']) >= gate.SEPARATION+.08
+    # A blocked lane still cannot be entered.
+    m.pose(1, [-.62, .64], math.pi, .12)
+    assert plan.open_segment(0, FOLLOW) is None
+
+
+def test_sim3_short_follow_goal_stops_before_gate_instead_of_inside(tmp_path):
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    m = Mission(cfg, CourseMap(tmp_path/'city.pgm'))
+    for i, xy in enumerate([(-1.15, .20), (-1.4, 1.99), (-1.25, 3.4)]):
+        m.pose(i, xy, math.pi/2, .15)
+    plan = GatePassage(m)
+    assert plan.routes[0][2:4] == [list(ENTRY), list(THROUGH)]
+    plan.steps[0] = 3
+    goal = plan.open_segment(0, THROUGH)
+    assert goal and goal[1] <= ENTRY[1]
+    assert goal[1] + .16 < gate.WALL_Y-gate.WALL_WIDTH/2
+    # Once the leader leaves the lane, the far side is one continuous leg.
+    m.pose(0, goal, math.pi/2, 0.)
+    m.pose(1, [-1.36, 2.6], math.pi/2, .17)
+    plan.advance(0)
+    assert m.robots[0]['target'] == list(THROUGH)
+
+
+def test_gate_controller_is_only_for_three_robot_simulation(tmp_path):
+    assert gate.three_robot_sim(build(tmp_path, phase2=True, merge=True, third=True))
+    assert not gate.three_robot_sim(build(tmp_path, phase2=True, merge=True))
+    assert not gate.three_robot_sim(build(tmp_path, phase2=True, merge=True, third=True,
+                                         prepared_pose=(*gate.LEAD_START, math.pi)))
+
+
+def test_sim3_cancelled_follow_does_not_mask_entry_arrival(tmp_path):
+    cfg = build(tmp_path, phase2=True, merge=True, third=True)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    m = Mission(cfg, CourseMap(tmp_path/'city.pgm'))
+    for i, xy in enumerate([(-.75, -.10), (-.91, .60), (-1.27, 4.41)]):
+        m.pose(i, xy, math.pi, 0.)
+    plan = GatePassage(m)
+    plan.steps[1] = 1
+    short = plan.open_segment(1, ENTRY)
+    assert short is None or math.dist(short, ENTRY) >= .28
+    # Nav2 aborted the temporary goal and the mission cleared its target.
+    plan.follow_goals[1] = [-1.395, .705]
+    m.pose(1, [-1.25, .60], math.pi, 0.)
+    plan.advance(1)
+    assert plan.follow_goals[1] is None and m.robots[1]['target'] == list(ENTRY)
+    m.pose(1, [-1.388, .764], 2.08, 0.)
+    m.robots[1]['nav_status'] = 'arrived'
+    plan.advance(1)
+    assert m.robots[1]['target'] == list(THROUGH)

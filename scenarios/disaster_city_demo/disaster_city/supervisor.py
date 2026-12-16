@@ -178,6 +178,9 @@ def main():
                          'done':'EXPLORING', 'blocked':'NO SAFE PATH'}.get(stage,'READY')
                 if stage == 'yield' and gate.get('yielding') is not None:
                     title = f"LIMO {gate['yielding']+1} {title}"
+                passing = observation.get('passing')
+                if passing:
+                    title = f"LIMO {passing['robot']+1} MOVING ASIDE | LIMO {passing['other']+1} PASSING"
                 world.setLabel(6, ('CONFLICT | ' if red else '')+title, .02,.28,.032,
                                0xFF4338 if red else 0x19D9FF if stage == 'yield' else 0xFFFFFF,0,'Arial')
             fire=next((j for j in observation.get('tasks',{}).values()
@@ -258,7 +261,7 @@ def main():
                     speech_bubbles[key] = show_speech_bubble(
                         world, key, speech_textures[message], lasers+cameras, width, height)
                 speech_bubbles[key].getField('translation').setSFVec3f(
-                    bubble_position(xy, width, height, occupied))
+                    bubble_position(xy, width, height, occupied, above=message == "I'm going"))
         for key,task in observation.get('tasks',{}).items():
             if cfg.get('course_search') and task['state']=='done':
                 for prefix in ('INCIDENT_', 'TASK_'):

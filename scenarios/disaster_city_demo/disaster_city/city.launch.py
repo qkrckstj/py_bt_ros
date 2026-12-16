@@ -5,6 +5,9 @@ import math
 import re
 from pathlib import Path
 import yaml
+import xml.etree.ElementTree as ET
+from ament_index_python.packages import get_package_share_directory
+from disaster_city.work_course.gate import three_robot_sim
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess,TimerAction,RegisterEventHandler,EmitEvent
 from launch.event_handlers import OnProcessExit
@@ -15,11 +18,26 @@ from webots_ros2_driver.webots_controller import WebotsController
 from webots_ros2_driver.utils import get_webots_home
 
 
+def gate_tree(output):
+    # Keep the installed planning and recovery behavior. Only the controller
+    # selection differs for simulated gate waypoints.
+    trees = Path(get_package_share_directory('nav2_bt_navigator')) / 'behavior_trees'
+    tree = ET.parse(trees / 'navigate_to_pose_w_replanning_and_recovery.xml')
+    follow = tree.findall('.//FollowPath')
+    if not follow:
+        raise ValueError('Nav2 기본 트리에 FollowPath가 없습니다.')
+    for node in follow:
+        node.set('controller_id', 'GateFollowPath')
+    tree.write(output, encoding='utf-8')
+
+
 def generate_launch_description():
     root=Path(__file__).resolve().parent;repo=root.parent;out=root/'runtime'
     profile=Path(os.environ.get('CITY_SCENARIO_DIR',str(root/'profiles/junyong_10_damage'))).resolve()
     out.mkdir(parents=True,exist_ok=True)
     cfg=json.loads((profile/'scenario.json').read_text());port='1257'
+    if three_robot_sim(cfg):
+        gate_tree(out/'sim3_gate.xml')
     source=(repo/'protos/LimoFourDiff.proto').read_text()
     while match:=re.search(r'\b(?:Camera|RangeFinder|Display)\s*\{',source):
         end,depth=match.end(),1
@@ -107,6 +125,12 @@ def generate_launch_description():
                 cost_scaling_dist=.24,
                 min_approach_linear_velocity=.09,
             )
+        if three_robot_sim(cfg):
+            c['controller_plugins'].append('GateFollowPath')
+            c['GateFollowPath'] = dict(c['FollowPath'],
+                approach_velocity_scaling_dist=.16, min_approach_linear_velocity=.14,
+                cost_scaling_dist=.18, regulated_linear_scaling_min_radius=.40,
+                regulated_linear_scaling_min_speed=.10)
         if i == 0 and cfg.get('phase2_paired'):
             # Short approach segments dominate the wait for the simulated lead.
             c['FollowPath'].update(desired_linear_vel=.22, min_approach_linear_velocity=.10)
@@ -174,7 +198,7 @@ def generate_launch_description():
             'Enabled':True,'Topic':{'Value':'/disaster/real_room_map','Durability Policy':'Transient Local'},
             'Color Scheme':'map','Alpha':.55,'Draw Behind':False})
     for i in range(len(cfg['starts'])):
-        rviz['Visualization Manager']['Displays'].append({'Class':'rviz_default_plugins/Path','Name':f'robot{i+1} path','Enabled':True,'Topic':{'Value':f'/robot{i+1}/plan','Durability Policy':'Volatile'},'Color':'80; 140; 190','Line Width':.04,'Alpha':.65})
+        rviz['Visualization Manager']['Displays'].append({'Class':'rviz_default_plugins/Path','Name':f'robot{i+1} path','Enabled':True,'Topic':{'Value':f'/robot{i+1}/course_path' if three_robot_sim(cfg) else f'/robot{i+1}/plan','Durability Policy':'Volatile'},'Color':'80; 140; 190','Line Width':.04,'Alpha':.65})
     rviz['Window Geometry']={'Width':1100,'Height':900}
     rviz['Visualization Manager']['Displays'].insert(0,{'Class':'rviz_default_plugins/Grid','Name':'1m grid','Enabled':True,'Cell Size':1.,'Plane Cell Count':40,'Alpha':.15,'Color':'110; 110; 110'})
     (out/'city.rviz').write_text(yaml.safe_dump(rviz))

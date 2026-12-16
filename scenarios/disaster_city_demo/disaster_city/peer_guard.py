@@ -21,6 +21,11 @@ class PeerGuard(Node):
         self.separation = SEPARATION if self.merge else DEFAULT_SEPARATION
         self.radius=.16 if os.environ.get('CITY_WORK_COURSE')=='1' else .28
         self.n=self.declare_parameter('robots',10).value
+        self.crossing_at = -math.inf
+        self.crossing_pairs = []
+        if (self.merge and self.n == 3 and os.getenv('COURSE_PAIRED') == '0'
+                and os.getenv('COURSE_REAL_DDS') == '0'):
+            self.create_subscription(String, '/disaster/observation', self.crossings, 1)
         self.pubs=[self.create_publisher(Twist,f'/robot{i+1}/cmd_vel',10) for i in range(self.n)]
         for i in range(self.n):
             self.create_subscription(Twist,f'/robot{i+1}/cmd_vel_raw',lambda m,i=i:self.commands.__setitem__(i,(time.monotonic(),m)),1)
@@ -29,6 +34,10 @@ class PeerGuard(Node):
         self.status=self.create_publisher(String,'/disaster/peer_guard',1)
         self.warning = self.create_publisher(Bool, '/disaster/bubble_warning', 1)
         self.create_timer(.1,self.tick);self.last_status=0
+    def crossings(self, msg):
+        self.crossing_pairs = json.loads(msg.data).get('crossing_pairs', [])
+        self.crossing_at = time.monotonic()
+
     def pose(self,m):
         self.robots=json.loads(m.data)['robots'];self.pose_at=time.monotonic()
     def free(self,x,y):
@@ -53,7 +62,9 @@ class PeerGuard(Node):
                     intent = [m.linear.x*math.cos(robot['yaw']), m.linear.x*math.sin(robot['yaw'])]
                     risk |= any(cone_risk(robot, peer, intent)
                                 for j, peer in enumerate(self.robots) if j != i)
-                v,w,state=filter_command(i,self.robots,m.linear.x,m.angular.z,self.free,self.separation,smooth=self.merge)
+                partners = {j for pair in self.crossing_pairs if i in pair for j in pair if j != i}
+                v,w,state=filter_command(i,self.robots,m.linear.x,m.angular.z,self.free,self.separation,
+                                         smooth=self.merge, crossing_with=partners if now-self.crossing_at < 1.2 else ())
                 out.linear.x=v;out.angular.z=w
             pub.publish(out);states.append(state)
         self.warning.publish(Bool(data=risk))

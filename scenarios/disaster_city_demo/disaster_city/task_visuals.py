@@ -49,17 +49,29 @@ def render_speech_bubble(path, message):
     draw.rounded_rectangle((10, 57, 502, 248), radius=52, fill=fill,
                            outline=outline, width=9)
     draw.polygon([(222, 66), (256, 23), (290, 66)], fill=fill)
+    going = message == "I'm going"
+    if going:
+        # This panel sits north of the robot, so point the tail down.
+        image = image.transpose(getattr(Image, 'Transpose', Image).FLIP_TOP_BOTTOM)
+        draw = ImageDraw.Draw(image)
     size = 116 if message == 'HELP' else 75
     font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', size)
-    draw.text((256, 152), message, font=font, fill=outline, anchor='mm')
+    draw.text((256, 104 if going else 152), message, font=font, fill=outline, anchor='mm')
     image.save(path)
 
 
-def bubble_position(xy, width, height, occupied):
+def bubble_position(xy, width, height, occupied, *, above=False):
     """Place a bubble beside its anchor with no overlap with task panels."""
     x, y = xy
-    for dx, dy in ((0, -.04), (.85, -.04), (-.85, -.04),
-                   (1.2, -.10), (-1.2, -.10), (0, -.42), (0, 1.62)):
+    if above:
+        # Webots anchors the top edge. Leave the badge and chassis visible.
+        offsets = [(dx, height+.20) for dx in (0, .32, -.32, .65, -.65, 1., -1., 1.4, -1.4)]
+        offsets += [(0, d-y+height+.04) for _, _, _, d in sorted(occupied, key=lambda b: b[3])
+                    if d > y+.20]
+    else:
+        offsets = ((0, -.04), (.85, -.04), (-.85, -.04),
+                   (1.2, -.10), (-1.2, -.10), (0, -.42), (0, 1.62))
+    for dx, dy in offsets:
         cx, top = x+dx, y+dy
         bounds = (cx-width/2, top-height, cx+width/2, top)
         if all(bounds[2] <= a or c <= bounds[0] or bounds[3] <= b or d <= bounds[1]

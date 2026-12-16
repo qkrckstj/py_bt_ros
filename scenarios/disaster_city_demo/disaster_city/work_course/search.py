@@ -15,6 +15,7 @@ class Search:
         self.grid = mission.grid
         self.policy = CoursePPO(self.grid, mission.cfg)
         self.blocked = []
+        self.survey_wait = set()
         self.next_decision = 0.
         # Only the doorway is exclusive. An outdoor robot can search independently.
         self.exit_order = mission.cfg.get('exit_order', [0,1])
@@ -117,6 +118,8 @@ class Search:
                 return '화재 확대 · 지원 리모 대기' if r['state']=='gathering' else '확대 화재 지원 위치로 이동'
             action='사람 구조' if job['kind']=='person' else '화재 진화'
             return action+' 중' if r['state']=='working' else action+' 위치로 이동'
+        if r['role'] == 'idle' and r['id'] in self.survey_wait:
+            return '안전하게 갈 수 있는 추가 탐색지 확인 중'
         return '바깥 매핑·사람/불 탐색' if r['role']=='survey' else '다음 PPO 배정 대기'
 
     def detect(self):
@@ -144,6 +147,7 @@ class Search:
         if m.phase!='RUNNING' or m.time<self.next_decision:
             return Status.SUCCESS
         self.next_decision=m.time+1.
+        self.survey_wait.clear()
         self.blocked=[(t,p) for t,p in self.blocked if t>m.time]
         outdoor=[r for r in m.robots if self.exited(r['id'])]
         for r in outdoor:
@@ -173,7 +177,8 @@ class Search:
         # idle robot behind a peer with an active search goal.
         if self.gate:
             for robot in deferred:
-                self.assign_fallback_survey(robot, outdoor)
+                if not self.assign_fallback_survey(robot, outdoor):
+                    self.survey_wait.add(robot['id'])
         elif deferred and not any(r['role']=='survey' for r in outdoor):
             self.assign_survey(deferred[0], outdoor)
         return Status.SUCCESS
@@ -229,8 +234,10 @@ class Search:
         # Apply the gate boundary before ranking, so usable sites cannot be
         # crowded out by higher-ranked goals on the other side of the wall.
         minimum_y = self.exit_survey_minimum() or WALL_Y + .28
+        recheck = (len(m.robots) == 3 and all(self.gate.cleared)
+                   and not m.cfg.get('phase2_paired') and not m.pair)
         sites = self.grid.sites(outdoor, reserved, robot_id=robot['id'],
-                                minimum_y=minimum_y, share_territory=True)
+                                minimum_y=minimum_y, share_territory=True, recheck=recheck)
         for point in sites:
             if math.dist(point, original) < .35:
                 continue

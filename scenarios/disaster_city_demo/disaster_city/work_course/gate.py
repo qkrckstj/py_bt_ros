@@ -12,6 +12,11 @@ BUBBLE = .36
 SEPARATION = 2 * BUBBLE
 
 
+def three_robot_sim(cfg):
+    return (cfg.get('merge_gate', False) and len(cfg['starts']) == 3
+            and not cfg.get('phase2_paired') and 'physical_robot_index' not in cfg)
+
+
 def wall_cells(x, y):
     return (x >= WALL_LEFT) & (x <= WALL_RIGHT) & (abs(y-WALL_Y) <= WALL_WIDTH/2)
 

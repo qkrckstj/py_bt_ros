@@ -10,21 +10,21 @@ from rclpy.node import Node
 from rclpy.clock import Clock,ClockType
 from rclpy.action import ActionClient
 from rclpy.qos import QoSProfile,DurabilityPolicy
-from nav2_msgs.action import NavigateToPose
+from nav2_msgs.action import NavigateToPose, FollowPath
 from nav_msgs.msg import OccupancyGrid
 import array
 from lifecycle_msgs.msg import TransitionEvent
 from lifecycle_msgs.srv import GetState
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
-from geometry_msgs.msg import Twist,Point
+from geometry_msgs.msg import Twist,Point,PoseStamped
 from visualization_msgs.msg import Marker,MarkerArray
 from webots_ros2_limo.exploration_bt import Leaf,sequence,Status
 from .engine import Mission
 from .grid import CityGrid
 from .policy import Baseline
 from .work_course import PEER_MAP_RADIUS
-from .work_course.gate import COLORS
+from .work_course.gate import COLORS, three_robot_sim
 
 ROOT=Path(__file__).resolve().parent
 
@@ -81,6 +81,18 @@ class Runtime(Node):
             self.policy = RealDebrisFirst(self.policy, self.grid, self.cfg)
         self.engine.policy_name=getattr(self.policy,'policy_name','BASELINE | nearest feasible team')
         count=len(self.cfg['starts'])
+        self.passing = None
+        if self.course and not self.course_real and three_robot_sim(self.cfg):
+            from nav_msgs.msg import Path as NavPath
+            from .work_course.passing import Passing
+            self.passing = Passing(self.engine)
+            self.follow_clients = [ActionClient(self, FollowPath, f'/robot{i+1}/follow_path')
+                                   for i in range(count)]
+            self.route_pubs = [self.create_publisher(NavPath, f'/robot{i+1}/course_path', 1)
+                               for i in range(count)]
+            for i in range(count):
+                self.create_subscription(NavPath, f'/robot{i+1}/plan',
+                                         lambda msg, i=i: self.receive_plan(i, msg), 1)
         self.nav_clients=[]
         self.nav_states=[False]*count
         self.nav_state_clients=[]
@@ -333,7 +345,11 @@ class Runtime(Node):
                 if j == i or not peer['ready']:
                     continue
                 x, y = peer['xy']
-                navigation[((self.grid.x-x)**2 + (self.grid.y-y)**2 <= PEER_MAP_RADIUS**2)[::-1]] = 100
+                # Keep the moving chassis (20 cm half-diagonal + one cell)
+                # in both costmaps, without the stationary peer's wide margin.
+                crossing = self.passing and self.passing.compact_mask(i, j)
+                radius = .25 if crossing else PEER_MAP_RADIUS
+                navigation[((self.grid.x-x)**2 + (self.grid.y-y)**2 <= radius**2)[::-1]] = 100
             peer_map = OccupancyGrid(header=m.header, info=m.info)
             peer_map.data = array.array('b', navigation.tobytes())
             publisher.publish(peer_map)
@@ -367,6 +383,29 @@ class Runtime(Node):
             else:self.engine.assign(i,role,target,task,slot)
         return Status.SUCCESS
 
+    def receive_plan(self, i, msg):
+        if msg.header.frame_id != 'map' or self.passing.route(i):
+            return
+        self.passing.plan(i, msg.poses)
+        self.route_pubs[i].publish(msg)
+
+    def follow_goal(self, i, route):
+        goal = FollowPath.Goal()
+        goal.controller_id = 'FollowPath'
+        goal.goal_checker_id = 'general_goal_checker'
+        goal.path.header.frame_id = 'map'
+        goal.path.header.stamp = self.get_clock().now().to_msg()
+        for k, (x,y) in enumerate(route):
+            p = PoseStamped()
+            p.header = goal.path.header
+            p.pose.position.x, p.pose.position.y = float(x), float(y)
+            a, b = route[max(0,k-1)], route[min(len(route)-1,k+1)]
+            yaw = math.atan2(b[1]-a[1], b[0]-a[0])
+            p.pose.orientation.z, p.pose.orientation.w = math.sin(yaw/2), math.cos(yaw/2)
+            goal.path.poses.append(p)
+        self.route_pubs[i].publish(goal.path)
+        return goal
+
     def execute(self,i):
         if self.physical and i==0:
             return Status.RUNNING
@@ -387,7 +426,9 @@ class Runtime(Node):
                     self.halt_pair('가상 리모1이 작업 구역을 이탈했습니다.')
                     return Status.FAILURE
                 self.versions.pop(i,None)
-        if self.versions.get(i)!=version:
+        route = self.passing.route(i) if self.passing else None
+        command = (version, 'follow') if route else version
+        if self.versions.get(i)!=command:
             if i in self.handles:
                 if self.course and not self.course_real:
                     # Cancel acknowledgement can precede the old goal's result.
@@ -400,12 +441,24 @@ class Runtime(Node):
                 def cancelled(_):self.sending.discard(i)
                 handle.cancel_goal_async().add_done_callback(cancelled)
                 return Status.RUNNING
-            self.versions[i]=version
+            self.versions[i]=command
             if r['target'] is None:self.stops[i].publish(Twist());return Status.SUCCESS
-            goal=NavigateToPose.Goal();goal.pose.header.frame_id='map'
-            goal.pose.pose.position.x=float(r['target'][0]);goal.pose.pose.position.y=float(r['target'][1])
-            yaw=math.atan2(r['target'][1]-r['xy'][1],r['target'][0]-r['xy'][0])
-            goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
+            temporary = self.passing.temporary(i) if self.passing else None
+            if route:
+                client = self.follow_clients[i]
+                if not client.server_is_ready():
+                    self.passing.release('controller_unavailable')
+                    return Status.RUNNING
+                goal = self.follow_goal(i, route)
+            else:
+                client = self.nav_clients[i]
+                goal=NavigateToPose.Goal();goal.pose.header.frame_id='map'
+                if self.course and three_robot_sim(self.cfg) and not self.search.exited(i):
+                    goal.behavior_tree = str(ROOT/'runtime/sim3_gate.xml')
+                target = temporary or r['target']
+                goal.pose.pose.position.x=float(target[0]);goal.pose.pose.position.y=float(target[1])
+                yaw=math.atan2(target[1]-r['xy'][1],target[0]-r['xy'][0])
+                goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
             if paired:
                 try:
                     self.pair.dispatch(version, [float(r['target'][0]), float(r['target'][1]), yaw],
@@ -414,8 +467,18 @@ class Runtime(Node):
                     self.halt_pair(str(exc))
                     return Status.FAILURE
             self.sending.add(i);self.progress[i]=(self.engine.time,list(r['xy']))
+            def obsolete():
+                return (r['version'] != version or
+                        (self.passing and self.passing.route(i) is not route))
+
             def failed():
-                if paired:
+                if obsolete():
+                    return
+                if route:
+                    self.passing.release('path_blocked')
+                elif temporary:
+                    self.passing.resume('unreachable')
+                elif paired:
                     self.halt_pair('가상 리모1 Nav2 목표 실패')
                 else:
                     self.engine.failed(i,version)
@@ -432,18 +495,23 @@ class Runtime(Node):
                     if self.handles.get(i) is h:
                         self.handles.pop(i,None)
                         self.sending.discard(i)
-                    if r['version']!=version:return
+                    if obsolete():return
                     try:status=f.result().status
                     except Exception:status=6
                     if paired and r['nav_status']=='work_area':return
-                    if status==4:r['nav_status']='arrived'
+                    if status==4:
+                        r['nav_status']='aside' if temporary else 'arrived'
+                        if route:
+                            self.versions[i]=version
                     elif status!=5 or paired:failed()
                 h.get_result_async().add_done_callback(done)
-            self.nav_clients[i].send_goal_async(goal).add_done_callback(accepted)
+            client.send_goal_async(goal).add_done_callback(accepted)
         # Applies ONLY while actually navigating, never gathering/working/charging.
         if r['nav_status']=='navigating' and r['state']=='moving' and i in self.progress:
             since,p=self.progress[i]
             if math.dist(p,r['xy'])>.15:self.progress[i]=(self.engine.time,list(r['xy']))
+            elif route and self.engine.time-since>10.:
+                self.passing.release('no_progress')
             elif self.engine.time-since>45.:
                 if paired:self.halt_pair('가상 리모1 이동 시간 초과')
                 else:self.engine.failed(i,version)
@@ -518,6 +586,8 @@ class Runtime(Node):
                         self.engine.phase = 'GATE_STOPPED'
                         for i in range(len(self.engine.robots)):
                             self.engine.assign(i, 'idle')
+                if self.passing and self.search.gate.phase == 'done':
+                    self.passing.tick()
                 for tree in self.robot_trees:tree.tick()
             else:
                 if self.course:
@@ -536,6 +606,11 @@ class Runtime(Node):
             if self.search.gate:
                 obs['readiness']['start_blocker'] = start_problem
                 obs['gate'] = self.search.gate.status()
+                if self.passing:
+                    obs['crossing_pairs'] = sorted(self.passing.approaching)
+                    obs['following_plan'] = [i for i in self.passing.routes if self.passing.route(i)]
+                if self.passing and self.passing.active:
+                    obs['passing'] = self.passing.active
             obs['readiness']['scan_age_s']=[round(time.monotonic()-t,3) if math.isfinite(t) else None for t in self.sensors.last]
             obs['readiness']['scan_pending']=[len(q) for q in self.sensors.pending]
             if self.pair:
@@ -554,6 +629,8 @@ class Runtime(Node):
                 i=r['id']
                 identity='실제' if self.course_real and i==0 else '가상'
                 activity=self.search.activity(r)
+                if self.passing and self.passing.temporary(i):
+                    activity=f"리모{self.passing.active['other']+1}에 통로 양보 중"
                 if self.started and self.engine.phase=='RUNNING' and self.fresh()!=Status.SUCCESS:
                     activity='센서·위치 갱신 대기'
                 obs['robots'][i].update(identity=identity,activity=activity)

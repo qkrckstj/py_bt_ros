@@ -87,7 +87,7 @@ class CourseMap(CityGrid):
         return np.count_nonzero(np.count_nonzero(clear & (values==205), axis=-1)>=4, axis=-1)
 
     def sites(self, robots, avoid, *, robot_id=None, side=None, minimum_y=None,
-              share_territory=False):
+              share_territory=False, recheck=False):
         free = np.asarray(self.free)>240
         components, _ = label(free)
         idle = [r for r in robots if r['ready'] and r['role']=='idle'
@@ -107,6 +107,7 @@ class CourseMap(CityGrid):
         candidates = []
         forward = []
         open_floor = []
+        second_views = []
         for row,col in zip(*np.where(np.isin(components,list(connected)))):
             p = self.center((col,row))
             if minimum_y is not None and p[1] < minimum_y:
@@ -133,6 +134,11 @@ class CourseMap(CityGrid):
             headings.append(bearing)
             survey.append((travel+.4*turn, p, travel>=.7 and clearance[iy,ix]>=.32))
             if self.inspected[iy,ix]:
+                # A scan from a passing peer need not cover this camera viewpoint.
+                # Only revisit mapped floor the fleet has never driven over.
+                if recheck and .65 <= travel <= 2.2 and clearance[iy,ix] >= .30:
+                    seen = bool(self.scan_coverage[iy,ix] & (1 << robot['id']))
+                    second_views.append((travel + .4*turn + .6*seen, p))
                 continue
             # No useful view of unknown cells may remain while mapped floor
             # still needs a close inspection for people.
@@ -150,9 +156,16 @@ class CourseMap(CityGrid):
         preferred = [(cost,p) for cost,p,open_approach in frontier if open_approach]
         options = preferred or [(cost,p) for cost,p,_ in frontier] or forward or open_floor or candidates
         goals = []
-        for _,p in sorted(options):
-            if all(math.dist(p,q)>.8 for q in goals):
+        # Keep ordinary exploration first. Only add nearby, visible second
+        # viewpoints so that extra inspections do not send robots around walls.
+        limit = 12 if share_territory else 5
+        for choices in (options, second_views):
+            for _,p in sorted(choices):
+                if any(math.dist(p,q)<=.8 for q in goals):
+                    continue
+                if choices is second_views and not self.visible(idle[0]['xy'], p):
+                    continue
                 goals.append(list(p))
-                if len(goals)==(12 if share_territory else 5):
-                    break
+                if len(goals) == limit:
+                    return goals
         return goals

@@ -2,7 +2,7 @@
 import math
 
 from . import EXIT_ARRIVAL_RADIUS
-from .gate import GATE_CENTER_X, SEPARATION, WALL_Y, warning_indices
+from .gate import GATE_CENTER_X, SEPARATION, WALL_Y, three_robot_sim, warning_indices
 
 APPROACH = (-.36, .02)
 FOLLOW = (-1.20, .30)
@@ -79,6 +79,10 @@ class GatePassage:
             # Let 3 leave its corner while 2 moves along the lower wall.
             self.routes[1][:1] = [[-.56, .71], list(ENTRY)]
             self.routes.append([list(ENTRY), list(THROUGH), [-1.59, 2.9]])
+        if three_robot_sim(mission.cfg):
+            # The diagonal from FOLLOW cuts the inner corner. Align the lead
+            # on the same entry line as both other robots before crossing.
+            self.routes[0].insert(2, list(ENTRY))
         self.steps = [0]*n
         self.cleared = [False]*n
         self.problems = ['']*n
@@ -164,8 +168,21 @@ class GatePassage:
             approaching = robot['xy'][1] < WALL_Y-.18
             risk = approaching and conflict([[robot['xy'], p], priority_path], (pace, speed))
             if overlaps or risk:
+                # If a peer is already leaving this lane, use the free part
+                # of the approach before considering another pull-out.
+                if (self.first_approach(i, p) and peer['target'] and peer['speed'] > .045
+                        and math.dist(peer['target'], p) > math.dist(peer['xy'], p)):
+                    segment = self.open_segment(i, p)
+                    if segment is not None:
+                        return segment
                 return self.choose_yield(i, j) if approaching else None
         return p
+
+    def first_approach(self, i, target):
+        m = self.m
+        return (i == 0 and len(m.robots) == 3 and not m.pair and not m.cfg.get('phase2_paired')
+                and self.steps[i] == 1 and i not in self.yielded and tuple(target) == FOLLOW
+                and m.robots[i]['xy'][0] > APPROACH[0]-.15)
 
     def open_segment(self, i, target):
         """Pick the furthest reachable point before the next robot."""
@@ -175,6 +192,11 @@ class GatePassage:
         margin = EXIT_ARRIVAL_RADIUS if m.pair else .08
         clearance = SEPARATION + margin
         best = None
+        # If the far side is still occupied, end a short follow goal before
+        # the opening. Never ask Nav2 to brake halfway through the doorway.
+        entering = three_robot_sim(m.cfg) and tuple(target) == THROUGH
+        aligning = three_robot_sim(m.cfg) and tuple(target) == ENTRY
+        approach = self.first_approach(i, target)
         path = m.grid.path(start, target)
         if i == 0 and self.steps[i] > 0:
             # A grid path can initially skirt the bottom wall. After yielding,
@@ -186,6 +208,11 @@ class GatePassage:
             path = [list(predict([start, target], k*.04))
                     for k in range(1, math.ceil(length/.04))]
         for point in path:
+            if entering and point[1] > ENTRY[1]:
+                break
+            # Leave enough room to turn onto the entry line in a single arc.
+            if aligning and math.dist(point, ENTRY) < 2 * EXIT_ARRIVAL_RADIUS:
+                break
             if point == start or point == target:
                 continue
             if any(math.dist(point, peer) < clearance for peer in peers):
@@ -194,8 +221,13 @@ class GatePassage:
             if i == 0 and self.steps[i] > 0:
                 if not free or not m.grid.visible(start, point):
                     break
-                if point[1] < .19:
+                if point[1] < .19 and not approach:
                     continue
+                if approach:
+                    speed = m.cfg['speed_mps']
+                    if any(conflict([[start, point], [r['xy'], r['target']]], (speed, speed))
+                           for j, r in enumerate(m.robots) if j != i and r['ready'] and r['target']):
+                        break
             if (math.dist(start, point) >= .22 and free and m.grid.visible(start, point)):
                 best = point
         return best
@@ -208,6 +240,9 @@ class GatePassage:
         self.problems[i] = ''
         p = self.routes[i][self.steps[i]]
         temporary = self.follow_goals[i]
+        # A cancelled follow goal must not mask arrival at the next waypoint.
+        if temporary is not None and r['target'] != temporary and three_robot_sim(m.cfg):
+            self.follow_goals[i] = temporary = None
         active = p if temporary is None else temporary
         if r['target'] == active:
             if r['nav_status'] != 'arrived' or r['speed'] >= .045:
