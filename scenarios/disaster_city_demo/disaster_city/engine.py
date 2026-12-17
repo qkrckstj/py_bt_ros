@@ -7,6 +7,7 @@ class Mission:
     def __init__(self, cfg, grid, perception_grid=None):
         self.cfg,self.grid=cfg,grid
         self.perception_grid=perception_grid or grid
+        self.pair = None
         self.time=0.;self.phase='PREPARING';self.jobs={};self.surveyed=set()
         self.events=[];self.queue=[];self.charge_owner=None
         self.survey_excluded=set();self.exclusion_at=-1e9
@@ -79,12 +80,23 @@ class Mission:
         self.event('discovered',task=key,kind_name=task['kind'],source=source,robot=robot)
         return True
 
+    def waiting_for_pair(self, robot):
+        if self.pair is None or robot['id'] != 0 or robot['target'] is None:
+            return False
+        return (robot['nav_status'] not in ('arrived', 'work_area')
+                or not self.pair.arrived(robot))
+
     def in_work_area(self,r):
         job=self.jobs.get(r.get('task'))
         if not job or r['role']!='work':return False
         radius=job.get('work_zone_radius')
         if radius is None:
             return r['target'] is not None and math.dist(r['xy'],r['target'])<.32
+        if job.get('require_assigned_slot'):
+            slot=r.get('slot')
+            if slot is None or not 0<=slot<len(job['work_positions']):return False
+            p=job['work_positions'][slot]
+            return math.dist(r['xy'],p)<=radius and self.perception_grid.visible(r['xy'],p)
         # Union of accessible service surfaces; never count across an obstacle.
         return any(math.dist(r['xy'],p)<=radius and self.perception_grid.visible(r['xy'],p)
                    for p in job['work_positions'])
@@ -138,6 +150,8 @@ class Mission:
             self.assign(self.charge_owner,'charge',self.cfg['charge_xy'])
         for r in self.robots:
             at=(self.in_work_area(r) if r['role']=='work' else r['target'] is not None and math.dist(r['xy'],r['target'])<.32) and r['speed']<.045
+            if self.waiting_for_pair(r):
+                at = False
             r['state']=('gathering' if r['role']=='work' else 'queued' if r['role']=='queue' else
                         'charging' if r['role']=='charge' and self.charge_owner==r['id'] else r['role']) if at else (
                         'moving' if r['target'] is not None else 'idle')
@@ -150,6 +164,15 @@ class Mission:
                 if j['state']!='working':self.event('started' if j['progress_s']==0 else 'resumed',task=jid)
                 j['state']='working';j['working']=len(arrived)
                 j['progress_s']=min(j['seconds'],j['progress_s']+dt*(1.+.5*(len(arrived)-j['minimum'])))
+                escalation=j.get('crew_escalation')
+                if escalation and j['progress_s']>=escalation['progress_s']:
+                    j['work_positions'].append(escalation['work_position'])
+                    j.update(progress_s=escalation['progress_s'],minimum=2,maximum=2,
+                             escalated=True,state='paused',working=0)
+                    del j['crew_escalation']
+                    self.event('fire_escalated',task=jid,progress_s=round(j['progress_s'],2),
+                               required_robots=j['minimum'],robots=[r['id'] for r in arrived])
+                    continue
                 for r in arrived:r['state']='working'
             else:
                 if j['state']=='working':
@@ -179,7 +202,10 @@ class Mission:
                 for r in self.robots:
                     if r['task']==jid:self.assign(r['id'],'idle')
         # Completion uses observed coverage, never the private number of hidden jobs.
-        if (not self.cfg.get('yolo_discovery') or len(self.jobs)==len(self.cfg['tasks'])) and len(self.surveyed|self.survey_excluded)==len(self.cfg['survey']) and all(j['state']=='done' for j in self.jobs.values()):
+        if (not (self.cfg.get('yolo_discovery') or self.cfg.get('require_all_tasks')) or len(self.jobs)==len(self.cfg['tasks'])) and len(self.surveyed|self.survey_excluded)==len(self.cfg['survey']) and all(j['state']=='done' for j in self.jobs.values()):
+            if self.cfg.get('course_search'):
+                for robot in self.robots:
+                    self.assign(robot['id'], 'idle')
             self.phase='COMPLETE';self.event('mission_complete')
         elif self.time>=self.cfg['horizon_s']:self.phase='TIME_LIMIT'
 
