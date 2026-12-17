@@ -27,6 +27,7 @@ class Receiver:
         self.check = None
         self.next_check = 0.
         self.active_until = 0.
+        self.bt_status = '최초 응답 대기'
         self.plan = Phase2Preparation(node, '/navigate_to_pose')
         self.version = None
         self.handle = self.request = self.result = None
@@ -37,13 +38,38 @@ class Receiver:
         self.cancel_sent = False
         self.next_log = 0.
 
+    def nav_problem(self, now):
+        # Retry dropped GetState responses inside the existing 3 s validity
+        # window. A retry never refreshes the last confirmed active state.
+        if self.check is not None:
+            if self.check.done():
+                try:
+                    state = self.check.result().current_state
+                except Exception as exc:
+                    self.bt_status = f'조회 실패 ({exc})'
+                else:
+                    self.active_until = now + 3. if state.id == 3 else 0.
+                    self.bt_status = (f'상태 {state.label} ({state.id})' if state.id != 3
+                                      else '마지막 활성 응답 만료')
+                self.check = None
+            elif now >= self.next_check:
+                self.check.cancel()
+                self.check = None
+                self.bt_status = '상태 응답 시간 초과'
+        if self.check is None and now >= self.next_check:
+            if self.bt.service_is_ready():
+                self.check = self.bt.call_async(GetState.Request())
+                self.next_check = now + 1.
+            else:
+                self.bt_status = 'get_state 서비스 미연결'
+        if not self.nav.server_is_ready():
+            return '실물 /navigate_to_pose 액션 서버 미연결'
+        if now >= self.active_until:
+            return f'실물 /bt_navigator {self.bt_status}'
+        return ''
+
     def health(self, now):
-        if self.check is not None and self.check.done():
-            self.active_until = now + 3. if self.check.result().current_state.id == 3 else 0.
-            self.check = None
-        if now >= self.next_check and self.check is None and self.bt.service_is_ready():
-            self.check = self.bt.call_async(GetState.Request())
-            self.next_check = now + 1.
+        nav_problem = self.nav_problem(now)
         node = self.node
         reading, problem = read_real_pose(node.buffer, node.base, node.wall.now())
         if not reading:
@@ -51,12 +77,17 @@ class Receiver:
         if not node.frames or not -.1 <= (node.wall.now().nanoseconds -
                                           node.frames[-1][0].nanoseconds) / 1e9 <= .8:
             return '실물 LiDAR 갱신 대기'
-        if self.active_until <= now or not self.nav.server_is_ready():
-            return '실물 Nav2 활성화 대기'
+        if nav_problem:
+            return nav_problem
         self.pose = reading[1]
         if self.version is None:
+            if self.plan.pose is None:
+                return '실물 출발 자세 수신 대기'
             if self.plan.pose_problem(self.pose):
-                return '준비 후 실물 자세 변경. paired를 다시 실행하세요.'
+                reference = self.plan.pose
+                distance = math.dist(self.pose[:2], reference[:2])
+                angle = abs(math.degrees(math.remainder(self.pose[2]-reference[2], math.tau)))
+                return f'준비 후 실물 자세 변화 {distance:.2f}m, {angle:.1f}°. paired 준비를 다시 실행하세요.'
             self.plan.check(now, '')
             return self.plan.path_problem()
         return ''

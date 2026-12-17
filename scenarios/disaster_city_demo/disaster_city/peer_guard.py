@@ -23,7 +23,7 @@ class PeerGuard(Node):
         self.n=self.declare_parameter('robots',10).value
         self.crossing_at = -math.inf
         self.crossing_pairs = []
-        if (self.merge and self.n == 3 and os.getenv('COURSE_PAIRED') == '0'
+        if (self.merge and self.n == 3
                 and os.getenv('COURSE_REAL_DDS') == '0'):
             self.create_subscription(String, '/disaster/observation', self.crossings, 1)
         self.pubs=[self.create_publisher(Twist,f'/robot{i+1}/cmd_vel',10) for i in range(self.n)]

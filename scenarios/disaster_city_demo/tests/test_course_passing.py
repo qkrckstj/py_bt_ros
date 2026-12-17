@@ -283,3 +283,20 @@ def test_only_replan_when_work_site_blocks_remaining_route(encounter, offset, bl
     if blocked:
         assert m.events[-1]['reason'] == 'work_site_blocked'
     assert m.robots[2]['target'] == [0., 1.3]
+
+
+@pytest.mark.parametrize('peer', [1, 2])
+def test_paired3_preserves_inflight_real_goal_and_yields_virtual_peer(encounter, peer):
+    m, p = encounter
+    m.cfg['phase2_paired'] = True
+    if peer == 1:
+        m.robots[1], m.robots[2] = m.robots[2], m.robots[1]
+        m.robots[1]['id'], m.robots[2]['id'] = 1, 2
+        p.plans[1] = p.plans.pop(2)
+    blue = m.robots[0]
+    version, target = blue['version'], blue['target']
+    p.tick()
+    assert p.temporary(peer) and not p.temporary(0)
+    assert p.route(0)[-1] == target and blue['version'] == version
+    p.release('path_blocked')
+    assert not p.route(0) and blue['version'] == version and blue['target'] == target

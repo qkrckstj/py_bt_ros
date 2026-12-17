@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 import xml.etree.ElementTree as ET
 from ament_index_python.packages import get_package_share_directory
-from disaster_city.work_course.gate import three_robot_sim
+from disaster_city.work_course.gate import three_robot_course
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess,TimerAction,RegisterEventHandler,EmitEvent
 from launch.event_handlers import OnProcessExit
@@ -36,7 +36,7 @@ def generate_launch_description():
     profile=Path(os.environ.get('CITY_SCENARIO_DIR',str(root/'profiles/junyong_10_damage'))).resolve()
     out.mkdir(parents=True,exist_ok=True)
     cfg=json.loads((profile/'scenario.json').read_text());port='1257'
-    if three_robot_sim(cfg):
+    if three_robot_course(cfg):
         gate_tree(out/'sim3_gate.xml')
     source=(repo/'protos/LimoFourDiff.proto').read_text()
     while match:=re.search(r'\b(?:Camera|RangeFinder|Display)\s*\{',source):
@@ -117,7 +117,7 @@ def generate_launch_description():
         c['general_goal_checker'].update(xy_goal_tolerance=.22,yaw_goal_tolerance=3.14)
         c['progress_checker'].update(required_movement_radius=.1,movement_time_allowance=25.)
         c['FollowPath'].update(desired_linear_vel=cfg['speed_mps'],min_approach_linear_velocity=.08,rotate_to_heading_angular_vel=.8,max_angular_accel=10.,use_collision_detection=True)
-        if cfg.get('merge_gate') and not cfg.get('phase2_paired'):
+        if cfg.get('merge_gate') and (not cfg.get('phase2_paired') or three_robot_course(cfg)):
             # Short gate legs otherwise spend most of their length slowing.
             # Keep obstacle scaling inside the 0.28 m inflation radius.
             c['FollowPath'].update(
@@ -125,7 +125,7 @@ def generate_launch_description():
                 cost_scaling_dist=.24,
                 min_approach_linear_velocity=.09,
             )
-        if three_robot_sim(cfg):
+        if three_robot_course(cfg):
             c['controller_plugins'].append('GateFollowPath')
             c['GateFollowPath'] = dict(c['FollowPath'],
                 approach_velocity_scaling_dist=.16, min_approach_linear_velocity=.14,
@@ -198,7 +198,7 @@ def generate_launch_description():
             'Enabled':True,'Topic':{'Value':'/disaster/real_room_map','Durability Policy':'Transient Local'},
             'Color Scheme':'map','Alpha':.55,'Draw Behind':False})
     for i in range(len(cfg['starts'])):
-        rviz['Visualization Manager']['Displays'].append({'Class':'rviz_default_plugins/Path','Name':f'robot{i+1} path','Enabled':True,'Topic':{'Value':f'/robot{i+1}/course_path' if three_robot_sim(cfg) else f'/robot{i+1}/plan','Durability Policy':'Volatile'},'Color':'80; 140; 190','Line Width':.04,'Alpha':.65})
+        rviz['Visualization Manager']['Displays'].append({'Class':'rviz_default_plugins/Path','Name':f'robot{i+1} path','Enabled':True,'Topic':{'Value':f'/robot{i+1}/course_path' if three_robot_course(cfg) else f'/robot{i+1}/plan','Durability Policy':'Volatile'},'Color':'80; 140; 190','Line Width':.04,'Alpha':.65})
     rviz['Window Geometry']={'Width':1100,'Height':900}
     rviz['Visualization Manager']['Displays'].insert(0,{'Class':'rviz_default_plugins/Grid','Name':'1m grid','Enabled':True,'Cell Size':1.,'Plane Cell Count':40,'Alpha':.15,'Color':'110; 110; 110'})
     (out/'city.rviz').write_text(yaml.safe_dump(rviz))

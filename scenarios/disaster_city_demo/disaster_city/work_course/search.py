@@ -3,6 +3,7 @@ import math
 from webots_ros2_limo.exploration_bt import Leaf, sequence, Status
 from . import EXIT_ARRIVAL_RADIUS
 from .policy import CoursePPO
+from .gate import three_robot_course
 
 
 # A short approach segment often ends before the controller can settle.
@@ -217,6 +218,11 @@ class Search:
         if self.gate and not all(self.gate.cleared):
             from .merge import CLEAR
             return CLEAR[1] - .2
+        if self.gate and self.mission.cfg.get('phase2_paired') and three_robot_course(self.mission.cfg):
+            # Don't send the physical LIMO back through the narrow gate
+            # to inspect a leftover patch of floor in the starting area.
+            from .gate import WALL_Y
+            return WALL_Y + .28
         return None
 
     def assign_fallback_survey(self, robot, outdoor):
@@ -234,8 +240,7 @@ class Search:
         # Apply the gate boundary before ranking, so usable sites cannot be
         # crowded out by higher-ranked goals on the other side of the wall.
         minimum_y = self.exit_survey_minimum() or WALL_Y + .28
-        recheck = (len(m.robots) == 3 and all(self.gate.cleared)
-                   and not m.cfg.get('phase2_paired') and not m.pair)
+        recheck = three_robot_course(m.cfg) and all(self.gate.cleared)
         sites = self.grid.sites(outdoor, reserved, robot_id=robot['id'],
                                 minimum_y=minimum_y, share_territory=True, recheck=recheck)
         for point in sites:

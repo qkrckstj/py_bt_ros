@@ -1,5 +1,7 @@
 # py_bt_ros
 
+[LIMO 2단계 설치 및 실행 (sim3 · paired3)](PHASE2.md)
+
 **A Behaviour Tree (BT) based multi-robot coordination framework integrated with ROS 2**
 
 ## Overview
