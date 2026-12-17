@@ -40,7 +40,7 @@ def render_panel(task, path):
     im.resize((1024,256), getattr(Image,'Resampling',Image).LANCZOS).save(path)
 
 
-def render_speech_bubble(path, message):
+def render_speech_bubble(path, message, *, robot=None, color=None):
     image = Image.new('RGBA', (512, 256))
     draw = ImageDraw.Draw(image)
     outline = '#7b2a12' if message == 'HELP' else '#164265'
@@ -54,28 +54,28 @@ def render_speech_bubble(path, message):
         # This panel sits north of the robot, so point the tail down.
         image = image.transpose(getattr(Image, 'Transpose', Image).FLIP_TOP_BOTTOM)
         draw = ImageDraw.Draw(image)
-    size = 116 if message == 'HELP' else 75
+    if going and robot is not None:
+        fill = tuple(round(255*c) for c in color)
+        draw.rounded_rectangle((16, 15, 496, 190), radius=44, fill=fill, outline=outline, width=7)
+        draw.polygon([(222, 190), (256, 231), (290, 190)], fill=fill)
+        message = f"R{robot+1}  {message}"
+    size = 116 if message == 'HELP' else (57 if robot is not None else 75)
     font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', size)
     draw.text((256, 104 if going else 152), message, font=font, fill=outline, anchor='mm')
     image.save(path)
 
 
-def bubble_position(xy, width, height, occupied, *, above=False):
-    """Place a bubble beside its anchor with no overlap with task panels."""
+def bubble_position(xy, height, *, above=False, eye=None):
+    """Pin the tail to the speaker, even when a task panel is behind it."""
+    # The course progress panels are at z=1.0. Draw the speech in front.
+    z = 1.18 if above else 1.10
     x, y = xy
-    if above:
-        # Webots anchors the top edge. Leave the badge and chassis visible.
-        offsets = [(dx, height+.20) for dx in (0, .32, -.32, .65, -.65, 1., -1., 1.4, -1.4)]
-        offsets += [(0, d-y+height+.04) for _, _, _, d in sorted(occupied, key=lambda b: b[3])
-                    if d > y+.20]
-    else:
-        offsets = ((0, -.04), (.85, -.04), (-.85, -.04),
-                   (1.2, -.10), (-1.2, -.10), (0, -.42), (0, 1.62))
-    for dx, dy in offsets:
-        cx, top = x+dx, y+dy
-        bounds = (cx-width/2, top-height, cx+width/2, top)
-        if all(bounds[2] <= a or c <= bounds[0] or bounds[3] <= b or d <= bounds[1]
-               for a, b, c, d in occupied):
-            occupied.append(bounds)
-            return [cx, top, 1.]
-    return [x, y+1.62, 1.]
+    y += .20 if above else -.04
+    # Project along the viewpoint ray so a tall panel does not drift sideways
+    # relative to the badge when the user zooms the overhead camera.
+    anchor_z = .435 if above else .25
+    if eye and eye[2] > z:
+        ratio = (z-anchor_z)/(eye[2]-anchor_z)
+        x += (eye[0]-x)*ratio
+        y += (eye[1]-y)*ratio
+    return [x, y+height if above else y, z]

@@ -1,3 +1,30 @@
+# 가상 LIMO 3대의 Webots 수색·구조 시연
+
+[녹화 영상과 주요 장면](presentation/sim3_20261217/README.md) · [통로 양보 동작과 코스 설명](WORK_COURSE.md)
+
+`sim3`는 가상 로봇 세 대만 실행한다. Webots에서 로봇별 색상의 원은 근접 경고 범위, 작은 표적은 현재 목적지, 점선은 남은 Nav2 경로다. 화재 진화에 추가 인원이 필요하면 현장에 `HELP`가 뜨고, 지원하러 이동하는 로봇 위에는 번호와 `I'm going`이 표시된다. 말풍선은 작업 패널과 겹칠 때도 로봇을 따라간다.
+
+녹화 환경은 ROS 2 Jazzy와 Webots R2025a다. Nav2와 `webots_ros2_driver`가 필요하다. YOLO용 Python에는 ROS 2 메시지 패키지와 `ultralytics`, OpenCV가 필요하다. 자동 탐색으로 찾지 못하면 `CITY_YOLO_PYTHON`에 Python 실행 파일 경로를 지정한다.
+
+두 터미널 모두 이 README가 있는 `scenarios/disaster_city_demo`에서 연다. 첫 터미널에서 시뮬레이션을 실행한다.
+
+```bash
+ROS_DISTRO=jazzy ROS_DOMAIN_ID=168 CITY_YOLO=1 bash scripts/run_work_course_phase2.sh sim3
+```
+
+`2단계 준비 완료` 로그가 뜨면 두 번째 터미널에서 한 번 호출한다.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+export FASTRTPS_DEFAULT_PROFILES_FILE="$PWD/resource/exploration_fastdds.xml"
+export ROS_DOMAIN_ID=168 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+ros2 service call /disaster/phase2/start std_srvs/srv/Trigger '{}'
+```
+
+이 코스는 `CoursePPO`가 기존 할당 모델의 입력 형식에 맞춰 탐색·작업 후보를 구성한다. 화재 지원 요청은 해당 화재의 작업이 42~45초 진행된 시점에 발생하며, 실행할 때마다 시점이 달라질 수 있다.
+
+---
+
 # 2026-11-30 업데이트: 도시 재난 할당·탐색·실제 LIMO 연동
 
 이 폴더에서 명령을 실행한다. 로봇 10대의 작업 공개 PPO 시나리오, 구역 탐색/YOLO 시나리오, 실제 LIMO 1대와 가상 로봇 9대의 mixed reality 시나리오를 포함한다.

@@ -401,18 +401,20 @@ def test_sim3_blue_rechecks_unvisited_floor_after_last_rescue(tmp_path):
     assert blue['target'] is None and '추가 탐색지' in search.activity(blue)
 
 
-def test_going_bubble_tracks_above_robot_without_covering_panels(tmp_path):
+def test_going_bubble_stays_on_helper_in_front_of_task_panel(tmp_path):
     from disaster_city.task_visuals import bubble_position, render_speech_bubble
     pos = [.3, 2.5]
-    w, h = 1.26, .63
-    occupied = []
-    x, top, z = bubble_position(pos, w, h, occupied, above=True)
+    h = .51
+    x, top, z = bubble_position(pos, h, above=True)
     assert x == pos[0] and top-h == pytest.approx(pos[1]+.2)
-    left, bottom, right, upper = occupied[0]
-    x, top, z = bubble_position(pos, w, h, occupied, above=True)
-    assert top-h >= pos[1]+.19
-    assert x+w/2 <= left or x-w/2 >= right or top-h >= upper
-    render_speech_bubble(tmp_path/'going.png', "I'm going")
+    assert z > bubble_position(pos, .50)[2] > .55 + .45
+    eye = [1., 3., 6.]
+    x, top, z = bubble_position(pos, h, above=True, eye=eye)
+    # The projected tail stays above the right badge even when zoomed.
+    scale = (eye[2]-.435)/(eye[2]-z)
+    assert eye[0]+(x-eye[0])*scale == pytest.approx(pos[0])
+    assert eye[1]+(top-h-eye[1])*scale == pytest.approx(pos[1]+.2)
+    render_speech_bubble(tmp_path/'going.png', "I'm going", robot=2, color=gate.COLORS[2])
     image = Image.open(tmp_path/'going.png')
     alpha = np.array(image)[:, :, 3]
     assert alpha[243, 256] and np.count_nonzero(alpha[243]) < 40

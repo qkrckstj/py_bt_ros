@@ -10,7 +10,8 @@ from controller import Supervisor
 from task_visuals import render_panel, panel_values, render_speech_bubble, bubble_position
 import rclpy
 from geometry_msgs.msg import TransformStamped
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import Odometry, Path as NavPath
+from course_overlay import NavigationOverlay, navigation_target
 from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster
 
@@ -32,7 +33,7 @@ def bubble(world, index, radius, color, sensors):
             geometry Cylinder {{ radius {radius} height .002 subdivision 64 }} }}
           Shape {{ castShadows FALSE
             appearance DEF RIM_{index} PBRAppearance {{ emissiveColor {color} baseColor 0 0 0 metalness 0 }}
-            geometry IndexedFaceSet {{ solid FALSE
+            geometry IndexedFaceSet {{
               coord Coordinate {{ point [ {', '.join(points)} ] }}
               coordIndex [ {' '.join(map(str,faces))} ] }} }}
         ] }}""")
@@ -56,7 +57,7 @@ def show_speech_bubble(world, name, texture, sensors, width, height):
                     material Material {{ diffuseColor 1 1 1 emissiveColor 1 1 1 }}
                     texture ImageTexture {{ url [ "{texture}" ] repeatS FALSE repeatT FALSE }}
                 }}
-                geometry IndexedFaceSet {{ solid FALSE
+                geometry IndexedFaceSet {{
                     coord Coordinate {{ point [ {-width/2} {-height} 0, {width/2} {-height} 0, {width/2} 0 0, {-width/2} 0 0 ] }}
                     coordIndex [ 0 1 2 3 -1 ]
                     texCoord TextureCoordinate {{ point [ 0 0, 1 0, 1 1, 0 1 ] }}
@@ -70,6 +71,39 @@ def show_speech_bubble(world, name, texture, sensors, width, height):
         if sensor:
             marker.setVisibility(sensor, False)
     return marker
+
+
+def update_speech(world, obs, poses, sensors, markers, textures, eye):
+    from disaster_city.work_course.gate import COLORS
+    requests = {k: t for k, t in obs.get('tasks', {}).items()
+                if t['kind'] == 'fire' and t.get('escalated') and t['state'] == 'paused'
+                and t['arrived'] < t['minimum'] and obs.get('phase') == 'RUNNING'}
+    labels = {f'SUPPORT_HELP_{k}': (None, t['xy']) for k, t in requests.items()}
+    for r in obs.get('robots', []):
+        task, slot = requests.get(r['task']), r['slot']
+        if task is None or r['role'] != 'work' or not slot or slot >= len(task['work_positions']):
+            continue
+        i = r['id']
+        # Use the actual Webots chassis pose each frame, not the task location
+        # or the slower mission-state position.
+        xy = poses[i]['xy']
+        if math.dist(xy, task['work_positions'][slot]) > task.get('work_zone_radius', .18):
+            labels[f'SUPPORT_GOING_{i}'] = (i, xy)
+    for key in markers.keys() - labels.keys():
+        markers.pop(key).remove()
+    for key, (i, xy) in labels.items():
+        going = i is not None
+        width, height = (1.21, .51) if going else (1.05, .50)
+        if key not in markers:
+            if i not in textures:
+                filename = f'support_going_{i+1}.png' if going else 'support_help.png'
+                texture = Path(__file__).resolve().parent/'runtime'/filename
+                render_speech_bubble(texture, "I'm going" if going else "HELP",
+                                     robot=i, color=COLORS[i] if going else None)
+                textures[i] = texture
+            markers[key] = show_speech_bubble(world, key, textures[i], sensors, width, height)
+        markers[key].getField('translation').setSFVec3f(
+            bubble_position(xy, height, above=going, eye=eye))
 
 
 def main():
@@ -95,12 +129,15 @@ def main():
     cameras = [r.getFromProtoDef('DISASTER_RGB') for i,r in enumerate(robots)
                if os.environ.get('CITY_YOLO') == '1' and cfg.get('course_search')
                and not (i == 0 and os.environ.get('CITY_MR') == '1')]
+    navigation = []
+    view = world.getFromDef('WORK_VIEW') if cfg.get('course_search') else None
     badges=[]
     bubbles=[]
     if cfg.get('merge_gate'):
         from disaster_city.work_course.gate import BUBBLE, warning_indices
     if cfg.get('course_search'):
-        from disaster_city.work_course.gate import COLORS
+        from disaster_city.work_course.gate import COLORS, three_robot_sim
+        route_topic = 'course_path' if three_robot_sim(cfg) else 'plan'
         for i in range(len(robots)):
             color = ' '.join(map(str, COLORS[i]))
             world.getRoot().getField('children').importMFNodeFromString(-1,
@@ -109,6 +146,9 @@ def main():
             for sensor in lasers + cameras:
                 if sensor:badge.setVisibility(sensor,False)
             badges.append(badge.getField('translation'))
+            overlay = NavigationOverlay(world, i, color, lasers+cameras)
+            navigation.append(overlay)
+            node.create_subscription(NavPath, f'/robot{i+1}/{route_topic}', overlay.receive, 1)
             if cfg.get('merge_gate'):
                 bubbles.append(bubble(world,i,BUBBLE,color,lasers+cameras))
         for i in range(len(cfg['tasks'])):
@@ -156,6 +196,17 @@ def main():
                 t.transform.rotation.z=math.sin(a/2);t.transform.rotation.w=math.cos(a/2)
                 tf.sendTransform(t)
         pub.publish(String(data=json.dumps(dict(time_s=now,robots=poses))))
+        if navigation and tick%10 == 0:
+            active = observation.get('phase') == 'RUNNING'
+            for robot in observation.get('robots', []):
+                i = robot['id']
+                target = navigation_target(robot, observation.get('passing')) if active else None
+                navigation[i].update(poses[i]['xy'], target)
+        if cfg.get('course_search') and (speech_bubbles or any(
+                t.get('escalated') and t['state']=='paused'
+                for t in observation.get('tasks', {}).values())):
+            eye = view.getField('position').getSFVec3f() if view else None
+            update_speech(world, observation, poses, lasers+cameras, speech_bubbles, speech_textures, eye)
         if tick%25:continue
         if (tick == 400 or tick%1000==0) and os.environ.get('CITY_AUTO_SCREENSHOTS','0')=='1':
             world.exportImage(str(Path(__file__).resolve().parent/'runtime/webots.png'),90)
@@ -225,43 +276,6 @@ def main():
                 stopped=False
                 if os.environ.get('CITY_EXIT_AFTER_RECORDING')=='1':
                     world.simulationQuit(0)
-        if cfg.get('course_search'):
-            requests = {key: task for key, task in observation.get('tasks', {}).items()
-                        if task['kind'] == 'fire' and task.get('escalated')
-                        and task['state'] == 'paused' and task['arrived'] < task['minimum']
-                        and observation.get('phase') == 'RUNNING'}
-            bubbles_to_show = {
-                f'SUPPORT_HELP_{key}': ('HELP', task['xy'], 1.42, .71)
-                for key, task in requests.items()
-            }
-            for robot in observation.get('robots', ()):
-                task = requests.get(robot.get('task'))
-                slot = robot.get('slot')
-                if task is None or robot['role'] != 'work' or not slot or slot >= len(task['work_positions']):
-                    continue
-                i = robot['id']
-                xy = robots[i].getPosition()[:2]
-                target = task['work_positions'][slot]
-                if math.dist(xy, target) > task.get('work_zone_radius', .18):
-                    bubbles_to_show[f'SUPPORT_GOING_{i}'] = ("I'm going", xy, 1.26, .63)
-
-            # Existing scaled progress panels sit north of their incidents.
-            occupied = [(x-.90, y+.17, x+.90, y+.83)
-                        for task in observation.get('tasks', {}).values()
-                        if task['state'] != 'done' for x, y in [task['xy']]]
-            for key in speech_bubbles.keys() - bubbles_to_show.keys():
-                speech_bubbles.pop(key).remove()
-            for key, (message, xy, width, height) in bubbles_to_show.items():
-                if key not in speech_bubbles:
-                    if message not in speech_textures:
-                        filename = 'support_help.png' if message == 'HELP' else 'support_going.png'
-                        texture = Path(__file__).resolve().parent/'runtime'/filename
-                        render_speech_bubble(texture, message)
-                        speech_textures[message] = texture
-                    speech_bubbles[key] = show_speech_bubble(
-                        world, key, speech_textures[message], lasers+cameras, width, height)
-                speech_bubbles[key].getField('translation').setSFVec3f(
-                    bubble_position(xy, width, height, occupied, above=message == "I'm going"))
         for key,task in observation.get('tasks',{}).items():
             if cfg.get('course_search') and task['state']=='done':
                 for prefix in ('INCIDENT_', 'TASK_'):
