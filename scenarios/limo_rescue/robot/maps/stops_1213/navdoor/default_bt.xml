@@ -1,0 +1,22 @@
+<root BTCPP_format="4" main_tree_to_execute="DoorFire">
+ <BehaviorTree ID="DoorFire">
+  <Sequence>
+   <AtStart/>
+   <RetryUntilSuccessful num_attempts="3"><Navigate target="door"/></RetryUntilSuccessful>
+   <AlignDoor/>
+   <DoorHome/>
+   
+   <DoorGrasp/>
+   <CheckGrip/>
+   <PullLeft/>
+   <Release/>
+   <Retract/>
+   <CheckOpen/>
+   <RetryUntilSuccessful num_attempts="3"><Navigate target="door"/></RetryUntilSuccessful>
+   <RetryUntilSuccessful num_attempts="3"><Navigate target="candle2"/></RetryUntilSuccessful>
+   <FireHome/>
+   <FireACT/>
+   <CheckExtinguished/>
+  </Sequence>
+ </BehaviorTree>
+</root>

@@ -1,0 +1,9 @@
+captured_kst: '2026-12-16T14:48:34.402235+09:00'
+exterior_scan: candle2_exterior.csv
+frame_id: map
+lidar_frames: 30
+map_sha256: ba409c44a7b08341eec1e283e97dbddf30c0d23f9f874db002265c85a85a516d
+samples: 14
+x: 2.1585922899983117
+y: 1.0968417298539377
+yaw_deg: 9.261866577252826

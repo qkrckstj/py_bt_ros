@@ -1,0 +1,34 @@
+name: 인형 작업 위치
+recorded_kst: '2026-12-16T15:30:02.552583+09:00'
+frame_id: base_link
+scan_count: 20
+laser_offset_x_m: 0.103
+source: scan.npz
+map_pose_valid: false
+odometry_only_map_estimate:
+  x: 2.072592358312234
+  y: 2.1052333085785246
+  yaw_deg: 96.46378329433442
+right_outer_wall:
+  scan_sector_deg:
+  - -109
+  - -41
+  perpendicular_distance_m: 0.3169182657594179
+  line_angle_from_base_forward_deg: 7.983979915403122
+  nearest_point_base_link_m:
+  - 0.04401874706500861
+  - -0.3138463590338174
+  rms_fit_m: 0.006102524241422056
+  range_std_m: 0.0008008008572473837
+front_surface:
+  scan_sector_deg:
+  - -33
+  - 41
+  perpendicular_distance_m: 0.2338655497912582
+  line_angle_from_base_forward_deg: 94.28238521602903
+  nearest_point_base_link_m:
+  - 0.2332126293462012
+  - 0.01746324404567615
+  rms_fit_m: 0.0032977516626277095
+  range_std_m: 0.0003117617821855475
+note: 오른쪽 외벽 상대 기준. 전방 표면은 참고용. 외벽 지도 매칭 중단으로 지도 주행 목표 사용 금지.

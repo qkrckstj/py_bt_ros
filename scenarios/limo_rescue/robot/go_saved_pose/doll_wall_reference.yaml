@@ -1,0 +1,24 @@
+name: 인형 작업 위치 외벽 기준 측정
+recorded_kst: '2026-12-16T19:23:04.940000+09:00'
+frame_id: map
+robot_frame: base_link
+x: 1.8287
+y: 2.1321
+yaw_deg: 104.09
+map_sha256: ba409c44a7b08341eec1e283e97dbddf30c0d23f9f874db002265c85a85a516d
+right_outer_wall:
+  points: 1223
+  perpendicular_distance_m: 0.4896144197362724
+  nearest_point_base_link_m:
+  - 0.013251196948860405
+  - -0.4894350680050513
+  nearest_point_map_m:
+  - 2.300184231378046
+  - 2.2641034074391264
+  line_angle_from_base_forward_deg: 1.550874213763601
+  rms_fit_m: 0.0054271018413891755
+note: 인형 파지 성공 후 확정한 정지 좌표. 같은 위치에서 수집한 라이다를 목표 차체 좌표계로 변환해 오른쪽 직선을 적합함.
+scan_count: 25
+laser_offset_x_m: 0.103
+source: exterior.bt/wall.log
+wall_scan_kst: '2026-12-16T19:25:18.060024+09:00'

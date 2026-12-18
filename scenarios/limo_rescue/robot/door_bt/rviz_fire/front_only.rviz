@@ -1,0 +1,53 @@
+Panels: []
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Class: rviz_default_plugins/Image
+    Enabled: true
+    Name: YOLO
+    Value: true
+    Normalize Range: true
+    Topic:
+      Depth: 1
+      Reliability Policy: Reliable
+      History Policy: Keep Last
+      Durability Policy: Volatile
+      Value: /door_view/yolo_image
+  Enabled: true
+  Global Options:
+    Background Color: 28; 42; 60
+    Fixed Frame: base_link
+    Frame Rate: 10
+  Name: root
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Value: true
+  Views:
+    Current:
+      Angle: 0
+      Class: rviz_default_plugins/TopDownOrtho
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Scale: 68
+      Target Frame: <Fixed Frame>
+      Value: TopDownOrtho (rviz_default_plugins)
+      X: 0.23
+      Y: 2.78
+    Saved: null
+Window Geometry:
+  Width: 1340
+  Height: 740
+  X: 80
+  Y: 48
+  Hide Left Dock: false
+  Hide Right Dock: false

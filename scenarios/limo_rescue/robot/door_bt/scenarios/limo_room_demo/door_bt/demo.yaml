@@ -1,0 +1,29 @@
+# LIMO 로컬 실행 또는 노트북 SSH 실행
+robot_host: wego@limo.local
+
+# 문 접근과 개방은 충돌 검사를 끈 /door_nav2 전용 Behavior Server를 사용한다.
+# 사용자가 확인한 시작점 → 문 앞 상대 전진 명령. 현재 방향 기준이다.
+approach:
+  distance_m: 1.26
+  speed_m_s: 0.16
+  time_allowance_s: 30
+
+# BT 전용 준비자세. 목표는 기존 리모의 각 모델 자세 파일에서 읽는다.
+door_start:
+  argv: [/usr/bin/python3, ~/door_bt/scenarios/limo_room_demo/door_bt/arm_pose.py, door]
+door_grasp:
+  argv: [/usr/bin/python3, -s, ~/door_replay/replay_door.py, --live]
+  success_marker: '관절 재생 완료.'
+doll_start:
+  argv: [/usr/bin/python3, ~/door_bt/scenarios/limo_room_demo/door_bt/arm_pose.py, doll]
+fire_start:
+  argv: [/usr/bin/python3, ~/door_bt/scenarios/limo_room_demo/door_bt/arm_pose.py, fire]
+
+# 문을 연 후 오른쪽으로 돌아 entry, via, 불 탐색 자세를 한 경로로 추종한다.
+# 속도는 ~/nav2_turn_reverse/fire_controller.yaml의 desired_linear_vel에서 설정한다.
+right_detour:
+  leg_m: 0.60
+  goal_file: ~/go_saved_pose/goal.yaml
+
+# 기존 문 앞 좌표는 RViz의 DOOR 표시용이다. 이동 목표로 보내지 않는다.
+door_goal: {x: 0.521, y: -0.0324, yaw_deg: 19.645}

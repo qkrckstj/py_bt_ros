@@ -1,0 +1,10 @@
+[Unit]
+Description=LIMO door BT viewer for local SSH sessions
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+[Service]
+ExecStart=/bin/bash %h/ros2_ws/src/py_bt_ros/scenarios/limo_rescue/desktop/start.sh
+Restart=on-failure
+RestartSec=4
+[Install]
+WantedBy=graphical-session.target

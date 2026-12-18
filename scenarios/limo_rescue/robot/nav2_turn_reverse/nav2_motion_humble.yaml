@@ -1,0 +1,29 @@
+/**:
+  ros__parameters:
+    use_sim_time: false
+    behavior_plugins: [spin, backup, drive_on_heading]
+    spin:
+      plugin: nav2_behaviors/Spin
+    backup:
+      plugin: nav2_behaviors/BackUp
+      acceleration_limit: 0.0
+      deceleration_limit: 0.0
+      minimum_speed: 0.0
+    drive_on_heading:
+      plugin: nav2_behaviors/DriveOnHeading
+      acceleration_limit: 0.0
+      deceleration_limit: 0.0
+      minimum_speed: 0.0
+    global_frame: odom
+    robot_base_frame: base_link
+    transform_tolerance: 0.5
+    cycle_frequency: 20.0
+    max_rotational_vel: 0.20
+    min_rotational_vel: 0.04
+    rotational_acc_lim: 0.6
+    # Verified against the LIMO's Humble Spin and DriveOnHeading sources:
+    # zero prediction cycles means the collision checker is never called.
+    simulate_ahead_time: 0.0
+    # No costmap or footprint publisher is required by this configuration.
+    costmap_topic: unused_costmap
+    footprint_topic: unused_footprint

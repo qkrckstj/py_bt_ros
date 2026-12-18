@@ -1,0 +1,93 @@
+Panels:
+- Class: rviz_common/Displays
+  Help Height: 78
+  Name: Displays
+  Property Tree Widget:
+    Expanded:
+    - /Global Options1
+    - /LaserScan1/Topic1
+    Splitter Ratio: 0.3916349709033966
+  Tree Height: 347
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Alpha: 1.0
+    Class: rviz_default_plugins/Map
+    Color Scheme: map
+    Draw Behind: false
+    Enabled: true
+    Name: Rescue map
+    Topic:
+      Depth: 1
+      Durability Policy: Transient Local
+      Filter size: 10
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /door_view/map
+    Update Topic:
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /door_view/map_updates
+    Use Timestamp: false
+    Value: true
+  - Class: rviz_default_plugins/Path
+    Color: 20; 145; 255
+    Enabled: true
+    Name: Driven path
+    Topic:
+      Depth: 1
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+      Value: /door_view/trail
+    Value: true
+    Line Width: 0.03
+    Line Style: Billboards
+  - Class: rviz_default_plugins/MarkerArray
+    Name: LIMO + LiDAR + BT
+    Enabled: true
+    Value: true
+    Topic:
+      Depth: 1
+      Durability Policy: Transient Local
+      Reliability Policy: Reliable
+      Value: /door_view/markers
+  Enabled: true
+  Global Options:
+    Background Color: 28; 42; 60
+    Fixed Frame: map
+    Frame Rate: 20
+  Name: root
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Value: true
+  Views:
+    Current:
+      Angle: 0
+      Class: rviz_default_plugins/TopDownOrtho
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Scale: 85
+      Target Frame: <Fixed Frame>
+      Value: TopDownOrtho (rviz_default_plugins)
+      X: 0.23
+      Y: 2.78
+    Saved: null
+Window Geometry:
+  Width: 920
+  Height: 930
+  X: 735
+  Y: 60
+  Hide Left Dock: true
+  Hide Right Dock: true

@@ -1,0 +1,52 @@
+frame_id: map
+robot_frame: base_link
+map_yaml: map.yaml
+map_image_sha256: ba409c44a7b08341eec1e283e97dbddf30c0d23f9f874db002265c85a85a516d
+waypoints:
+  start:
+    x_m: -0.8411
+    y_m: -0.1604
+    yaw_deg: 12.972
+    yaw_rad: 0.2263994
+    orientation:
+      x: 0.0
+      y: 0.0
+      z: 0.11295808732597389
+      w: 0.9935997536773334
+    source: lidar_scan_matching
+    laser_offset_m: 0.103
+    scans: 48
+    captured_at:
+    - '2026-12-13T16:15:38+09:00'
+    - '2026-12-13T16:16:18+09:00'
+  door:
+    x_m: 0.521
+    y_m: -0.0324
+    yaw_deg: 19.645
+    yaw_rad: 0.3428646
+    orientation:
+      x: 0.0
+      y: 0.0
+      z: 0.17059382712328405
+      w: 0.9853414363292712
+    source: lidar_scan_matching
+    laser_offset_m: 0.103
+    scans: 48
+    captured_at:
+    - '2026-12-13T16:27:54+09:00'
+    - '2026-12-13T16:28:09+09:00'
+  doll_via:
+    x_m: 2.1746
+    y_m: 1.6685
+    yaw_deg: 10.615
+    yaw_rad: 0.18525937
+    orientation:
+      x: 0.0
+      y: 0.0
+      z: 0.09249727737633676
+      w: 0.9957129373860546
+    source: lidar_scan_matching
+    laser_offset_m: 0.103
+    scans: 24
+    captured_at:
+    - '2026-12-13T17:50:01+09:00'

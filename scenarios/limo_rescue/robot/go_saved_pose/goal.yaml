@@ -1,0 +1,10 @@
+frame_id: map
+x: 1.4912
+y: 0.6865
+yaw_deg: 19.70
+captured_kst: '2026-12-15T13:15:30+09:00'
+map_sha256: ba409c44a7b08341eec1e283e97dbddf30c0d23f9f874db002265c85a85a516d
+# Passage past the wall corner, used only when the direct path is blocked.
+via: [1.43, 0.34]
+speed_m_s: 0.08
+entry: [0.62, 0.00]

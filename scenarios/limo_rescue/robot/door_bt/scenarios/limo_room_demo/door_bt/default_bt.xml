@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4">
+  <BehaviorTree ID="OpenDoorAndDetour">
+    <Sequence>
+      <Step op="approach_door"/>
+      <Step op="door_start"/>
+      <Step op="grasp_door"/>
+      <Step op="joint1_torque_off"/>
+      <Step op="turn_reverse"/>
+      <Step op="joint1_torque_on"/>
+      <Step op="doll_start"/>
+      <Step op="pre_detour_backup"/>
+      <Step op="detour_right"/>
+      <Step op="move_to_candle2"/>
+      <Step op="extinguish"/>
+      <Step op="fold_for_travel"/>
+      <Step op="move_to_doll"/>
+      <Step op="doll_home"/>
+      <Step op="grasp_doll"/>
+      <Step op="fold_after_doll"/>
+      <Step op="return_to_start"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

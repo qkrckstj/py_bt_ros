@@ -1,5 +1,7 @@
 # py_bt_ros
 
+[협동형 자율 소방 로봇 · LIMO + OMX 실기 코드와 모델](scenarios/limo_rescue/README.md)
+
 **A Behaviour Tree (BT) based multi-robot coordination framework integrated with ROS 2**
 
 ## Overview
