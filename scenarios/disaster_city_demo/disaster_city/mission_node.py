@@ -24,7 +24,7 @@ from .engine import Mission
 from .grid import CityGrid
 from .policy import Baseline
 from .work_course import PEER_MAP_RADIUS
-from .work_course.gate import COLORS, three_robot_sim
+from .work_course.gate import COLORS, three_robot_course
 
 ROOT=Path(__file__).resolve().parent
 
@@ -82,7 +82,7 @@ class Runtime(Node):
         self.engine.policy_name=getattr(self.policy,'policy_name','BASELINE | nearest feasible team')
         count=len(self.cfg['starts'])
         self.passing = None
-        if self.course and not self.course_real and three_robot_sim(self.cfg):
+        if self.course and not self.course_real and three_robot_course(self.cfg):
             from nav_msgs.msg import Path as NavPath
             from .work_course.passing import Passing
             self.passing = Passing(self.engine)
@@ -209,7 +209,9 @@ class Runtime(Node):
         start = self.cfg['phase2_prepared_pose']
         if (math.dist(lead['xy'], start[:2]) > .15 or lead['speed'] >= .045
                 or abs(math.remainder(lead['yaw']-start[2],math.tau)) > math.radians(25)):
-            return '가상 리모1 출발 자세 확인 대기'
+            return (f"가상 리모1이 준비 자세와 다릅니다. 위치 차이 {math.dist(lead['xy'],start[:2]):.2f}m, "
+                    f"방향 차이 {math.degrees(math.remainder(lead['yaw']-start[2],math.tau)):.1f}°, "
+                    f"속도 {lead['speed']:.2f}m/s")
         return self.search.gate.start_problem() if self.search.gate else ''
 
     def stop_pair(self, _request, response):
@@ -223,6 +225,8 @@ class Runtime(Node):
         if self.engine.phase == 'PAIR_STOPPED':
             return
         self.engine.phase = 'PAIR_STOPPED'
+        self.engine.event('pair_stopped', reason=reason, command=self.pair.version,
+                          state=self.pair.state, target=self.engine.robots[0]['target'])
         self.get_logger().error('공동 주행 중단: ' + reason)
         for i, pub in enumerate(self.stops):
             self.engine.assign(i, 'idle')
@@ -412,7 +416,7 @@ class Runtime(Node):
         r=self.engine.robots[i];version=r['version']
         if i in self.sending:return Status.RUNNING
         paired = self.pair is not None and i == 0
-        if (not paired or self.versions.get(i)==version) and r['role']=='work' and self.engine.jobs.get(r['task'],{}).get('work_zone_radius') is not None:
+        if (not paired or self.pair.version == version) and r['role']=='work' and self.engine.jobs.get(r['task'],{}).get('work_zone_radius') is not None:
             if self.engine.in_work_area(r):
                 # End navigation at the service surface, then wait for actual stopping/quorum.
                 if i in self.handles:
@@ -453,13 +457,17 @@ class Runtime(Node):
             else:
                 client = self.nav_clients[i]
                 goal=NavigateToPose.Goal();goal.pose.header.frame_id='map'
-                if self.course and three_robot_sim(self.cfg) and not self.search.exited(i):
+                if self.course and three_robot_course(self.cfg) and not self.search.exited(i):
                     goal.behavior_tree = str(ROOT/'runtime/sim3_gate.xml')
                 target = temporary or r['target']
                 goal.pose.pose.position.x=float(target[0]);goal.pose.pose.position.y=float(target[1])
                 yaw=math.atan2(target[1]-r['xy'][1],target[0]-r['xy'][0])
                 goal.pose.pose.orientation.z=math.sin(yaw/2);goal.pose.pose.orientation.w=math.cos(yaw/2)
-            if paired:
+            # A Webots controller switch is not a new physical command.
+            if paired and self.pair.version != version:
+                if route or temporary:
+                    self.halt_pair('실물과 아바타의 목표 번호가 다릅니다.')
+                    return Status.FAILURE
                 try:
                     self.pair.dispatch(version, [float(r['target'][0]), float(r['target'][1]), yaw],
                                        doorway=self.search.is_door_waypoint(r['target']))

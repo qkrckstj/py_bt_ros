@@ -12,9 +12,14 @@ BUBBLE = .36
 SEPARATION = 2 * BUBBLE
 
 
-def three_robot_sim(cfg):
+def three_robot_course(cfg):
+    """Three Webots robots, including the avatar in paired3."""
     return (cfg.get('merge_gate', False) and len(cfg['starts']) == 3
-            and not cfg.get('phase2_paired') and 'physical_robot_index' not in cfg)
+            and 'physical_robot_index' not in cfg)
+
+
+def three_robot_sim(cfg):
+    return three_robot_course(cfg) and not cfg.get('phase2_paired')
 
 
 def wall_cells(x, y):

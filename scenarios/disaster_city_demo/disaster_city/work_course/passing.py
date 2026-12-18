@@ -71,7 +71,7 @@ def rejoin(grid, xy, saved):
     return link + saved[k:]
 
 
-def passing_point(grid, clearance, robot, peers, lane, own):
+def passing_point(grid, clearance, robot, peers, lane, own, *, retreat=False):
     """Find a short, visible pullout clear of walls and the passing lane."""
     start = robot['xy']
     choices = []
@@ -83,7 +83,7 @@ def passing_point(grid, clearance, robot, peers, lane, own):
         if any(math.dist(start, q) < CLEARANCE and
                (start[0]-q[0])*dx + (start[1]-q[1])*dy < .12 for q in peers):
             continue
-        for step in range(1, 19):
+        for step in range(1, 28 if retreat else 19):
             d = step * .05
             p = [start[0]+d*dx, start[1]+d*dy]
             col, row = grid.cell(p)
@@ -91,7 +91,7 @@ def passing_point(grid, clearance, robot, peers, lane, own):
                 break
             if d < .40 or min(math.dist(p, q) for q in lane) < CLEARANCE:
                 continue
-            if min(math.dist(p, q) for q in own) < .25:
+            if not retreat and min(math.dist(p, q) for q in own) < .25:
                 continue
             # Avoid turning back into the original lane or an unseen cell.
             if grid.visible(start, p):
@@ -266,7 +266,9 @@ class Passing:
             return
         clearance = distance_transform_edt(m.grid.pixels > 240)*m.grid.resolution
         for i in YIELD_PRIORITY:
-            if i not in (x, y):
+            # The physical Nav2 goal is already in flight. Keep the avatar
+            # on it and redirect only a virtual peer at outdoor crossings.
+            if (i == 0 and m.cfg.get('phase2_paired')) or i not in (x, y):
                 continue
             j = y if i == x else x
             r = m.robots[i]
@@ -274,6 +276,10 @@ class Passing:
             lane = remaining(m.robots[j]['xy'], self.route(j))
             peers = [p['xy'] for k,p in enumerate(m.robots) if k != i]
             aside = passing_point(m.grid, clearance, r, peers, lane, own)
+            if not aside and j == 0 and m.cfg.get('phase2_paired'):
+                # Only a virtual robot can yield to the paired lead. In a
+                # bottleneck it may need to back out past the end of a wall.
+                aside = passing_point(m.grid, clearance, r, peers, lane, own, retreat=True)
             if not aside:
                 continue
             self.routes[i] = (r['version'], own)

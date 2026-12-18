@@ -148,3 +148,111 @@ def test_paired_dwb_and_door_goal_checkers(tmp_path):
     assert controller[door.get('goal_checker_id')]['yaw_goal_tolerance'] == pytest.approx(math.radians(35))
     assert controller[door.get('goal_checker_id')]['xy_goal_tolerance'] == .12
     assert 'goal_checker_id' not in old.read_text()
+
+
+def test_paired3_uses_sim3_gate_and_preserves_live_start(tmp_path):
+    from disaster_city.work_course.merge import GatePassage
+    from disaster_city.work_course.gate import three_robot_course
+    routes = []
+    for pose in (None, (.41, .05, math.radians(-167.1))):
+        cfg = build(tmp_path, phase2=True, merge=True, third=True, prepared_pose=pose)
+        assert three_robot_course(cfg)
+        mission = Mission(cfg, CourseMap(tmp_path / 'city.pgm'))
+        routes.append(GatePassage(mission).routes)
+        if pose:
+            assert cfg['starts'][0] == list(pose[:2]) and cfg['start_yaws'][0] == pose[2]
+    assert routes[0] == routes[1]
+    assert not three_robot_course(dict(cfg, physical_robot_index=0))
+
+
+def test_paired3_retries_lost_lifecycle_reply_without_extending_validity():
+    pytest.importorskip('nav2_msgs')
+    from concurrent.futures import Future
+    from types import SimpleNamespace
+    from disaster_city.work_course.paired_robot import Receiver
+
+    r = Receiver.__new__(Receiver)
+    r.check = None
+    r.active_until = r.next_check = 0.
+    r.bt_status = 'waiting'
+    r.bt = SimpleNamespace(service_is_ready=lambda: True, call_async=lambda req: Future())
+    r.nav = SimpleNamespace(server_is_ready=lambda: True)
+    active = SimpleNamespace(current_state=SimpleNamespace(id=3, label='active'))
+    assert r.nav_problem(0.)
+    r.check.set_result(active)
+    assert not r.nav_problem(.1)
+    assert not r.nav_problem(1.)
+    lost = r.check
+    assert not r.nav_problem(2.) and lost.cancelled()
+    assert r.active_until == 3.1
+    r.check.set_result(active)
+    assert not r.nav_problem(2.1)
+    assert not r.nav_problem(3.)
+    assert not r.nav_problem(4.)
+    assert '시간 초과' in r.nav_problem(5.2)
+    r.check.set_result(active)
+    assert not r.nav_problem(5.3)
+    assert not r.nav_problem(6.3)
+    r.check.set_result(SimpleNamespace(current_state=SimpleNamespace(id=2, label='inactive')))
+    assert 'inactive' in r.nav_problem(6.4)
+    r.nav.server_is_ready = lambda: False
+    assert '/navigate_to_pose' in r.nav_problem(6.5)
+
+
+def test_paired3_no_backtrack_at_approach_or_after_exit(tmp_path):
+    from disaster_city.work_course.merge import APPROACH, FOLLOW
+    from disaster_city.work_course.gate import WALL_Y
+    pose = (*APPROACH, math.pi)
+    cfg = build(tmp_path, phase2=True, merge=True, third=True, prepared_pose=pose)
+    (tmp_path/'city.pgm').write_bytes((tmp_path/'course_layout.pgm').read_bytes())
+    m = Mission(cfg, CourseMap(tmp_path / 'city.pgm'))
+    m.pose(0, pose[:2], pose[2], 0.)
+    search = Search(m)
+    assert search.next_exit_waypoint(0, pose[:2]) == list(FOLLOW)
+    search.gate.tick()
+    assert m.robots[0]['target'] == list(FOLLOW)
+    search.gate.cleared = [True]*3
+    assert search.exit_survey_minimum() > WALL_Y
+
+
+def test_paired3_avatar_controller_switch_does_not_redispatch_real_goal():
+    pytest.importorskip('nav2_msgs')
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from disaster_city.mission_node import Runtime
+
+    r = dict(version=7, target=[1., 0.], xy=[0., 0.], role='survey', nav_status='navigating',
+             state='moving')
+    pair = SimpleNamespace(version=7, state='moving', dispatch=Mock())
+    nav, follow = Mock(), Mock()
+    route = [[0., 0.], [1., 0.]]
+    runtime = SimpleNamespace(physical=False, engine=SimpleNamespace(robots=[r], time=1.),
+        pair=pair, course=True, course_real=False, versions={0:7}, sending=set(), handles={},
+        progress={}, cfg=dict(merge_gate=True, starts=[[], [], []], phase2_paired=True),
+        search=SimpleNamespace(exited=lambda i:True), nav_clients=[nav], follow_clients=[follow],
+        follow_goal=Mock(), passing=SimpleNamespace(route=lambda i:route, temporary=lambda i:None))
+    Runtime.execute(runtime, 0)
+    follow.send_goal_async.assert_called_once()
+    runtime.sending.clear()
+    route = None
+    Runtime.execute(runtime, 0)
+    nav.send_goal_async.assert_called_once()
+    pair.dispatch.assert_not_called()
+
+
+def test_paired3_virtual_retreat_when_short_pullout_is_blocked():
+    from disaster_city.work_course import passing
+    from types import SimpleNamespace
+    import numpy as np
+    # A narrow straight strip has no lateral pullout. Yellow can retreat
+    # past the end of blue's route along y, keeping wall clearance.
+    grid = SimpleNamespace(cell=lambda p: (round(40+20*p[0]),round(40+20*p[1])),
+                           visible=lambda a,b: True)
+    clearance = np.zeros((81,81))
+    clearance[:,39:42] = .30
+    robot = dict(xy=[0.,0.], yaw=math.pi/2)
+    peers = [[0.,-.75]]
+    lane = [[0., y] for y in np.arange(-.75, .36, .05)]
+    own = [[0.,0.], [0.,-.3]]
+    assert passing.passing_point(grid, clearance, robot, peers, lane, own) is None
+    assert passing.passing_point(grid, clearance, robot, peers, lane, own, retreat=True)
